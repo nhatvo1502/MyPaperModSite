@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Site-only deploy role for www.nvo.one. GitHub Actions in
+  nhatvo1502/MyPaperModSite on the publish branch can assume it through the
+  existing GitHub OIDC provider. It can only write to the site bucket and
+  invalidate the www distribution.
+
+Parameters:
+  GitHubRepo:
+    Type: String
+    Default: nhatvo1502/MyPaperModSite
+  DeployBranch:
+    Type: String
+    Default: publish
+  SiteBucket:
+    Type: String
+    Default: www.nvo.one
+  DistributionId:
+    Type: String
+    Default: E5LTIUDGYVYXU
+
+Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nvo-one-site-deploy
+      Description: GitHub Actions deploy for www.nvo.one (publish branch only)
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepo}:ref:refs/heads/${DeployBranch}
+      Policies:
+        - PolicyName: site-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListSiteBucket
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                Resource: !Sub arn:aws:s3:::${SiteBucket}
+              - Sid: WriteSiteObjects
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:GetObject
+                Resource: !Sub arn:aws:s3:::${SiteBucket}/*
+              - Sid: InvalidateSiteCache
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+      Tags:
+        - Key: Website
+          Value: www.nvo.one
+
+Outputs:
+  DeployRoleArn:
+    Description: Put this in the GitHub secret AWS_DEPLOY_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn

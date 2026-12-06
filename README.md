@@ -16,4 +16,4 @@ hugo server -D
 ```
 
 # Posting
-Simply pushing code will trigger GHA. GHA is already bundled with hosting credentials and will take care of posting automatically.
+Pushing to the `publish` branch triggers the Deploy workflow. It builds the site with Hugo, syncs it to S3 and clears the CloudFront cache. AWS access uses GitHub OIDC with a site-only role; see `infra/README.md`.
