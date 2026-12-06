@@ -17,6 +17,7 @@ concurrency:
 env:
   HUGO_VERSION: "0.122.0"
   SITE_BUCKET: www.nvo.one
+  CF_DISTRIBUTION_ID: E5LTIUDGYVYXU # www.nvo.one; the deploy role may only invalidate this one
   BUILD_DIR: ${{ github.workspace }}/_site
 
 jobs:
@@ -33,9 +34,11 @@ jobs:
         with:
           hugo-version: ${{ env.HUGO_VERSION }}
 
-      # Build into a clean folder so stale files in the committed public/ never ship
+      # Build into a clean folder so stale files in the committed public/ never ship.
+      # --buildDrafts: several live posts are marked `draft: true`, and the site has
+      # always been published with drafts included.
       - name: Build site
-        run: hugo --destination "$BUILD_DIR" --cleanDestinationDir
+        run: hugo --buildDrafts --destination "$BUILD_DIR" --cleanDestinationDir
 
       # Short-lived credentials from the site-only role; no stored AWS keys
       - name: Configure AWS credentials
@@ -49,4 +52,4 @@ jobs:
         run: aws s3 sync "$BUILD_DIR" "s3://$SITE_BUCKET" --delete --no-progress
 
       - name: Invalidate CloudFront
-        run: aws cloudfront create-invalidation --distribution-id "${{ secrets.AWS_CF_DIST_ID }}" --paths "/*"
+        run: aws cloudfront create-invalidation --distribution-id "$CF_DISTRIBUTION_ID" --paths "/*"

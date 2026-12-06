@@ -11,10 +11,10 @@ credentials through GitHub OIDC. No AWS access keys are stored in GitHub.
    (CLI: `aws cloudformation deploy --template-file infra/github-deploy-role.yaml --stack-name nvo-one-site-deploy --capabilities CAPABILITY_NAMED_IAM --region us-east-1`)
 2. Copy the stack output `DeployRoleArn`.
 3. In GitHub, **Settings → Secrets and variables → Actions**, add a secret
-   `AWS_DEPLOY_ROLE_ARN` with that ARN. Keep `AWS_CF_DIST_ID`.
+   `AWS_DEPLOY_ROLE_ARN` with that ARN.
 4. Merge this change and run the workflow once (Actions → Deploy → Run workflow).
-5. When the deploy succeeds, delete the GitHub secrets `AWS_ACCESS_KEY_ID` and
-   `AWS_SECRET_ACCESS_KEY`, then deactivate and later delete the access key of IAM
+5. When the deploy succeeds, delete the GitHub secrets `AWS_ACCESS_KEY_ID`,
+   `AWS_SECRET_ACCESS_KEY` and `AWS_CF_DIST_ID` (no longer used), then deactivate and later delete the access key of IAM
    user `cli-nvo.one`.
 
 ## What the role can do
