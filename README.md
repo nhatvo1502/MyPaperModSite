@@ -16,4 +16,6 @@ hugo server -D
 ```
 
 # Posting
+See `POSTING.md` for the full write, preview and publish routine.
+
 Pushing to the `publish` branch triggers the Deploy workflow. It builds the site with Hugo, syncs it to S3 and clears the CloudFront cache. AWS access uses GitHub OIDC with a site-only role; see `infra/README.md`.
