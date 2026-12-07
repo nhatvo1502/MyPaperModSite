@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Edge pieces for www.nvo.one: an Origin Access Control so CloudFront can read
+  a private S3 bucket, a CloudFront Function that maps pretty URLs to
+  index.html, and a response headers policy with security headers. Attach them
+  to the existing distribution as described in infra/README.md.
+
+Resources:
+  SiteOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: www-nvo-one-oac
+        Description: CloudFront access to the private www.nvo.one bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  IndexRewriteFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: www-nvo-one-index-rewrite
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Map /path/ and /path to /path/index.html (what the S3 website endpoint used to do)
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+          if (uri.endsWith('/')) {
+            request.uri = uri + 'index.html';
+          } else if (uri.split('/').pop().indexOf('.') === -1) {
+            // No file extension: redirect to the trailing-slash URL, as S3 website hosting did
+            return {
+              statusCode: 301,
+              statusDescription: 'Moved Permanently',
+              headers: { location: { value: uri + '/' } }
+            };
+          }
+          return request;
+        }
+
+  SecurityHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: www-nvo-one-security-headers
+        Comment: Security headers for www.nvo.one
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: false
+            Preload: false
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+        CustomHeadersConfig:
+          Items:
+            - Header: Permissions-Policy
+              Value: camera=(), microphone=(), geolocation=()
+              Override: true
+
+Outputs:
+  OriginAccessControlId:
+    Value: !GetAtt SiteOAC.Id
+  IndexRewriteFunctionArn:
+    Value: !GetAtt IndexRewriteFunction.FunctionARN
+  SecurityHeadersPolicyId:
+    Value: !GetAtt SecurityHeadersPolicy.Id
