@@ -1,4 +1,4 @@
-# Publishing a post on www.nvo.one
+# Publishing a post on blog.nvo.one
 
 Pushing to the `publish` branch publishes the site. The GitHub Action builds it with
 Hugo 0.171.1 and syncs it to S3, then clears the CloudFront cache. It takes about 30 seconds.
@@ -38,7 +38,7 @@ git commit -m "Post: my new post"
 git push origin publish
 ```
 
-3. Check the run under GitHub → Actions → Deploy www.nvo.one, then open the site.
+3. Check the run under GitHub → Actions → Deploy blog.nvo.one, then open the site.
 
 ## Drafts
 
