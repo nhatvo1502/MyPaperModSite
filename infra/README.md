@@ -22,3 +22,20 @@ credentials through GitHub OIDC. No AWS access keys are stored in GitHub.
 - Trusted only by `repo:nhatvo1502/MyPaperModSite:ref:refs/heads/publish`
 - List, read, write and delete objects in the `www.nvo.one` bucket
 - Create invalidations on CloudFront distribution `E5LTIUDGYVYXU` only
+
+# Account monitoring
+
+`monitoring.yaml` turns on two things:
+
+- **CloudTrail trail `account-trail`:** records management API calls in every region to a private, encrypted S3 bucket (`cloudtrail-logs-<account id>`), with log file validation. Logs expire after 365 days. The first management-event trail is free; S3 storage is a few cents a month.
+- **Budget `monthly-total`:** $10 a month. It emails you when actual spend passes 80% ($8), or when the month's forecast passes $10.
+
+## Setup
+
+1. In the AWS console, switch the region to **US East (N. Virginia) us-east-1**.
+2. **CloudFormation → Create stack → With new resources**, upload `monitoring.yaml`, name the stack `account-monitoring`.
+3. Enter your email for `AlertEmail` and keep the other defaults. Create the stack.
+4. AWS Budgets sends no confirmation email; alerts arrive from `aws-budgets@...`.
+5. Delete the old `BillingAlarm` CloudWatch alarm in us-west-1. Billing metrics only exist in us-east-1, so it can never fire.
+
+The email address is a stack parameter on purpose, so it never lands in this public repo.
