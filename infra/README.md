@@ -39,3 +39,60 @@ credentials through GitHub OIDC. No AWS access keys are stored in GitHub.
 5. Delete the old `BillingAlarm` CloudWatch alarm in us-west-1. Billing metrics only exist in us-east-1, so it can never fire.
 
 The email address is a stack parameter on purpose, so it never lands in this public repo.
+
+# Private bucket behind CloudFront
+
+Goal: the `www.nvo.one` bucket is no longer public. Only CloudFront distribution
+`E5LTIUDGYVYXU` can read it, through an Origin Access Control (OAC). A
+CloudFront Function does the `index.html` mapping the S3 website endpoint used
+to do, and a response headers policy adds security headers. Do the steps in
+order: the site stays up the whole time.
+
+1. **Create the stack.** CloudFormation (us-west-2 is fine) → create stack
+   `site-edge` from `site-edge.yaml`. Note the three outputs.
+2. **Point CloudFront at the bucket's REST endpoint.** CloudFront →
+   `E5LTIUDGYVYXU` → **Origins** → edit the origin:
+   - Origin domain: `www.nvo.one.s3.us-west-1.amazonaws.com` (not the `s3-website` one)
+   - Origin access: **Origin access control settings** → `www-nvo-one-oac`
+   - Save. Ignore the bucket policy banner for now; step 4 does it.
+3. **Edit the default behavior** (Behaviors → Default (*) → Edit):
+   - Viewer protocol policy: Redirect HTTP to HTTPS (unchanged)
+   - Response headers policy: `www-nvo-one-security-headers`
+   - Function associations → Viewer request: CloudFront Functions →
+     `www-nvo-one-index-rewrite`
+   - Save. Then **Error pages** → create custom error responses for **403** and
+     **404**: response page `/404.html`, HTTP response code **404**.
+   - Wait until the distribution shows **Deployed**, and check the site.
+4. **Lock the bucket.** S3 → `www.nvo.one` → **Permissions**:
+   - Bucket policy: replace it with the policy below (fill in your account id).
+   - Block public access: turn **on** all four settings.
+   - Properties → Static website hosting: **Disable**.
+5. **Versioning.** Properties → Bucket Versioning → **Enable**. Management →
+   lifecycle rule `expire-old-versions`: permanently delete noncurrent versions
+   after 30 days, and delete expired object delete markers.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowCloudFrontRead",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudfront.amazonaws.com" },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::www.nvo.one/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/E5LTIUDGYVYXU"
+        }
+      }
+    }
+  ]
+}
+```
+
+Rollback: put the old origin (`www.nvo.one.s3-website-us-west-1.amazonaws.com`,
+no OAC) back on the distribution and restore the public-read bucket policy.
+
+The apex distribution (`nvo.one` → redirect to www) keeps its empty redirect
+bucket; it holds no content, so it is left as is.
