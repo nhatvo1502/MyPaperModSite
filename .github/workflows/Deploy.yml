@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  HUGO_VERSION: "0.122.0"
+  HUGO_VERSION: "0.171.1"
   SITE_BUCKET: www.nvo.one
   CF_DISTRIBUTION_ID: E5LTIUDGYVYXU # www.nvo.one; the deploy role may only invalidate this one
   BUILD_DIR: ${{ github.workspace }}/_site
@@ -30,7 +30,7 @@ jobs:
           submodules: recursive
 
       - name: Install Hugo
-        uses: peaceiris/actions-hugo@v2
+        uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: ${{ env.HUGO_VERSION }}
 

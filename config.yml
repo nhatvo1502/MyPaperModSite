@@ -1,5 +1,5 @@
 baseURL: https://www.nvo.one/
-languageCode: en-us
+locale: en-us
 title: "nathaniel"
 theme: "PaperMod"
 
