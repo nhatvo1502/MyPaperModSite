@@ -1,12 +1,12 @@
 # Publishing a post on www.nvo.one
 
 Pushing to the `publish` branch publishes the site. The GitHub Action builds it with
-Hugo 0.122.0 and syncs it to S3, then clears the CloudFront cache. It takes about 30 seconds.
+Hugo 0.171.1 and syncs it to S3, then clears the CloudFront cache. It takes about 30 seconds.
 
 ## One-time setup (Mac)
 
 ```bash
-brew install hugo            # any recent version works for local preview
+brew install hugo            # matches the deploy (Hugo 0.171.x)
 git clone --recurse-submodules https://github.com/nhatvo1502/MyPaperModSite.git
 cd MyPaperModSite
 ```
