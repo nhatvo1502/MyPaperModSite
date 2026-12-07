@@ -34,11 +34,9 @@ jobs:
         with:
           hugo-version: ${{ env.HUGO_VERSION }}
 
-      # Build into a clean folder so stale files in the committed public/ never ship.
-      # --buildDrafts: several live posts are marked `draft: true`, and the site has
-      # always been published with drafts included.
+      # Build into a clean folder. Posts with `draft: true` are NOT published.
       - name: Build site
-        run: hugo --buildDrafts --destination "$BUILD_DIR" --cleanDestinationDir
+        run: hugo --destination "$BUILD_DIR" --cleanDestinationDir
 
       # Short-lived credentials from the site-only role; no stored AWS keys
       - name: Configure AWS credentials
