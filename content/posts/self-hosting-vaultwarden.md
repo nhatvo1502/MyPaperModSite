@@ -19,6 +19,8 @@ My family needed a shared password manager, and I wanted one where I control whe
 
 I first built it by hand in the Lightsail console to see what it needed. Then I wrote Terraform for it and imported the running resources, so the code now describes the server without ever having rebuilt it. That second step was the most interesting part.
 
+The code is on [GitHub](https://github.com/nhatvo1502/vaultwarden-infra).
+
 ![Architecture: family devices and Let's Encrypt reach a Lightsail firewall, which forwards to Caddy, Vaultwarden and SQLite on one instance](/images/self-hosting-vaultwarden/architecture.svg)
 
 ## Why Vaultwarden

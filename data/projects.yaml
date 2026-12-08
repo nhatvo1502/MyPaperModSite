@@ -5,6 +5,7 @@
   repo: https://github.com/nhatvo1502/MyPaperModSite
 - post: posts/self-hosting-vaultwarden.md
   stack: [Lightsail, Docker, Caddy, Terraform]
+  repo: https://github.com/nhatvo1502/vaultwarden-infra
 - post: posts/002-aws-credential-report.md
   stack: [GitHub Actions, OIDC, IAM, S3]
   repo: https://github.com/nhatvo1502/Credential-Report
