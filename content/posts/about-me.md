@@ -6,6 +6,25 @@ author: Nhat Vo
 comments: false
 ---
 
-"Humility is not thinking less of yourself, it's thinking of yourself less." - Rick Warren
+I'm Nhat Vo, an IT Manager in Southern California who builds on AWS. I've worked in IT for 10 years, starting in IT support and system administration and moving into managing IT and running workloads in the cloud.
+
+This blog is my lab notebook. Each post is a real project: what I built, what broke, and what I would do differently. Most of it is AWS, Terraform and GitHub Actions, with some Python and Docker along the way. This site itself is a Hugo blog on S3 and CloudFront, deployed by GitHub Actions with OIDC.
+
+## Certifications
+
+- AWS Certified Solutions Architect – Associate (2024)
+- HashiCorp Certified: Terraform Associate (003) (2025)
+- Google AI Professional (2026)
+
+## Education
+
+- BA in Computer Science, SUNY Plattsburgh
+
+## Find me
+
+- [LinkedIn](https://www.linkedin.com/in/nhaatvo/)
+- [GitHub](https://github.com/nhatvo1502)
+
+> "Humility is not thinking less of yourself, it's thinking of yourself less." – Rick Warren
 
 ![image](/images/stock/about-me.jpg)

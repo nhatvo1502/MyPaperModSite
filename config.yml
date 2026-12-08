@@ -52,6 +52,8 @@ params:
   socialIcons:
     - name: "GitHub"
       url: https://github.com/nhatvo1502
+    - name: "LinkedIn"
+      url: https://www.linkedin.com/in/nhaatvo/
   
 
 menu:
