@@ -300,3 +300,4 @@ code, pre, kbd, samp {
     cursor: pointer;
     text-decoration: underline;
 }
+.tag-filter .tag.active:not([data-tag=""])::before { content: "✓ "; }
