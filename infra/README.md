@@ -96,3 +96,29 @@ no OAC) back on the distribution and restore the public-read bucket policy.
 
 The apex distribution (`nvo.one` → redirect to www) keeps its empty redirect
 bucket; it holds no content, so it is left as is.
+
+# Moving the blog to blog.nvo.one
+
+The blog now lives at `blog.nvo.one`. `www.nvo.one` and `nvo.one` redirect to it
+with a 301 that keeps the path, so old links and search results carry over.
+The bucket keeps its old name `www.nvo.one`; with OAC the name doesn't matter.
+The `*.nvo.one` certificate already covers `blog.nvo.one`. Do the steps in order:
+
+1. **Route 53.** Delete the unused `blog.nvo.one` hosted zone (it was never
+   delegated). In the `nvo.one` zone, create `blog` as type **A**, Alias on →
+   CloudFront distribution `d1gb1rdnv2g3yb.cloudfront.net`. Repeat as type **AAAA**.
+2. **CloudFront.** `E5LTIUDGYVYXU` → General → Edit → Alternate domain names →
+   add `blog.nvo.one` (keep `www.nvo.one`). Same certificate. Save and wait for
+   **Deployed**. Check that https://blog.nvo.one loads.
+3. **Merge the PR** that sets `baseURL: https://blog.nvo.one/`. The deploy
+   rebuilds every link, the RSS feed and the sitemap for the new name.
+4. **Update the `site-edge` stack** (CloudFormation → `site-edge` → Update →
+   replace template with `site-edge.yaml`). The function now sends
+   `www.nvo.one` requests to `blog.nvo.one`. AutoPublish puts it live.
+5. **Apex.** S3 → bucket `nvo.one` → Properties → Static website hosting → Edit →
+   redirect host name `blog.nvo.one`, protocol https.
+6. **Disqus.** Admin → Settings → Advanced → Trusted domains: add `blog.nvo.one`.
+   Then Moderation → Tools → Migration Tools → Domain migration: from
+   `www.nvo.one` to `blog.nvo.one`, so existing comments follow their posts.
+
+Rollback: revert the PR, and update `site-edge` with the previous template.

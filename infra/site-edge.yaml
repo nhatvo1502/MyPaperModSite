@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
-  Edge pieces for www.nvo.one: an Origin Access Control so CloudFront can read
-  a private S3 bucket, a CloudFront Function that maps pretty URLs to
+  Edge pieces for the blog (blog.nvo.one, formerly www.nvo.one): an Origin
+  Access Control so CloudFront can read a private S3 bucket, a CloudFront
+  Function that redirects www.nvo.one to blog.nvo.one and maps pretty URLs to
   index.html, and a response headers policy with security headers. Attach them
   to the existing distribution as described in infra/README.md.
 
@@ -22,12 +23,25 @@ Resources:
       Name: www-nvo-one-index-rewrite
       AutoPublish: true
       FunctionConfig:
-        Comment: Map /path/ and /path to /path/index.html (what the S3 website endpoint used to do)
+        Comment: Redirect www.nvo.one to blog.nvo.one; map /path/ and /path to /path/index.html
         Runtime: cloudfront-js-2.0
       FunctionCode: |
         function handler(event) {
           var request = event.request;
           var uri = request.uri;
+          var host = request.headers.host ? request.headers.host.value : '';
+          if (host === 'www.nvo.one') {
+            // The blog moved to blog.nvo.one: send old links there, keeping path and query
+            var qs = Object.keys(request.querystring).map(function (k) {
+              var v = request.querystring[k];
+              return v.value === '' ? k : k + '=' + v.value;
+            }).join('&');
+            return {
+              statusCode: 301,
+              statusDescription: 'Moved Permanently',
+              headers: { location: { value: 'https://blog.nvo.one' + uri + (qs ? '?' + qs : '') } }
+            };
+          }
           if (uri.endsWith('/')) {
             request.uri = uri + 'index.html';
           } else if (uri.split('/').pop().indexOf('.') === -1) {
