@@ -5,7 +5,7 @@ draft: false
 ---
 
 ![image](/images/shopify-api-daily-report/cover.png)
-Hey there! Welcome to my tech blog. I’m excited to share a little project: automating Shopify orders data into a database warehouse and setting up the connection for analysis. I wanted a simple way to fetch data and get real-time insights without all the manual effort. So, I set up AWS Event Scheduler to trigger data retrieval, used AWS Lambda for serverless processing, and chose DynamoDB for storage. To connect DynamoDB to Microsoft Power BI, I used CDATA Universal Software to create an ODBC driver.
+This project automates loading Shopify order data into a data warehouse and setting up the connection for analysis. I wanted a simple way to fetch data and get daily insights without the manual effort. So, I set up Amazon EventBridge Scheduler to trigger data retrieval, used AWS Lambda for serverless processing, and chose DynamoDB for storage. To connect DynamoDB to Microsoft Power BI, I used the CData ODBC driver for DynamoDB.
 
 I'm sure there are more sophisticated solutions out there and this is my humble approach, but I hope you find this useful! Let’s turn Shopify orders into awesome business insights together!
 ![image](/images/shopify-api-daily-report/bi4.png)
@@ -13,9 +13,9 @@ I'm sure there are more sophisticated solutions out there and this is my humble 
 ### Setup
 
 1. AWS Lambda: I created a Lambda function to fetch data from Shopify and store it in DynamoDB.
-2. AWS Event Scheduler: I use Event Scheduler to trigger the Lambda function daily.
+2. Amazon EventBridge Scheduler: I use EventBridge Scheduler to trigger the Lambda function daily.
 3. AWS DynamoDB: While a relational database might be better for a data warehouse, I opted for DynamoDB for its simplicity and cost-effectiveness.
-4. CDATA Amazon DynamoDB ODBC Driver: I configured my DynamoDB ODBC driver with CDATA since they offer free trials. This driver is essential for pulling data into Power BI since it doesn’t support DynamoDB out-of-the-box.
+4. CData Amazon DynamoDB ODBC Driver: I configured the CData DynamoDB ODBC driver, which offers a free trial. This driver is essential for pulling data into Power BI since it doesn’t support DynamoDB out-of-the-box.
 5. Power BI: Finally, I set up the ODBC driver as a data source in Power BI to pull in my data and start visualizing!
 6. CloudWatch: I also set up CloudWatch for logging to keep track of everything.
 
@@ -27,5 +27,3 @@ I'm sure there are more sophisticated solutions out there and this is my humble 
 5. Enhance Power BI Dashboards: Add more interactive elements and deeper analytics in Power BI to provide valuable insights for decision-making.
 
 Check out this project on my [GitHub](https://github.com/nhatvo1502/shopify-api-report).
-
-Thank you for visiting!

@@ -7,7 +7,7 @@ author: Nhat Vo
 
 ![image](/images/nnote/python-website.drawio.png)
 
-During a conversation with a close friend in Australia, I was inspired by the idea of using a lightweight framework like Flask to build a cloud application. Thanks @terryduong for the inspiration and support for this project.
+During a conversation with a close friend in Australia, I was inspired by the idea of using a lightweight framework like Flask to build a cloud application. Thanks to my friend Terry Duong for the inspiration and support for this project.
 
 Check out my project on [GitHub](https://github.com/nhatvo1502/python-website)
 
@@ -25,7 +25,7 @@ A **Reference List** at the end of this page includes all the documents I consul
 
 # Stage 1: Creating Nnote
 
-Thanks to Tech With Tim for this details [tutorial](https://www.youtube.com/watch?v=dam0GPOAvVI&t=407s&ab_channel=TechWithTim)
+Thanks to Tech With Tim for this detailed [tutorial](https://www.youtube.com/watch?v=dam0GPOAvVI&t=407s&ab_channel=TechWithTim)
 
 I used a **Python virtual environment** to track all dependencies via `requirements.txt`, facilitating the subsequent creation of a Docker image.
 
@@ -205,14 +205,14 @@ I will do a quick test to see if my **nnote-app** can interact with the DB
 python .\main.py
 ```
 
-... and voila, the **nnote-app** succesfully connect to MySQL Database on local and created 2 tables: `user` and `note` just as how I wanted.
+... and voila, the **nnote-app** successfully connected to the local MySQL database and created 2 tables: `user` and `note` just as how I wanted.
 ![image](/images/nnote/localdb-test1.png)
 
-Now, all we need to to pack all the dependencies into `requirements.txt` and get ready to build a Docker image. But before that, I need **Gunicorn**
+Now, all I need to do is pack all the dependencies into `requirements.txt` and get ready to build a Docker image. But before that, I need **Gunicorn**.
 
 ## 2b. Gunicorn:
 
-While Flask is great for development, its server is not suitable for concurrent traffics in production envrinonment. I choose Gunicorn [²](#ref2) to handle Flask's shortcoming.
+While Flask is great for development, its server is not suitable for concurrent traffic in a production environment. I chose Gunicorn [²](#ref2) to handle Flask's shortcoming.
 
 \
 To install...
@@ -231,7 +231,7 @@ pip freeze > requirements.txt
 **Docker**
 Install [Docker](https://docs.docker.com/desktop/setup/install/windows-install/)
 
-I create `Dockerfile` under `.\` using `gunicorn` as my WGSI
+I create `Dockerfile` under `.\` using `gunicorn` as my WSGI server
 
 ```Dockerfile
 FROM python:3.11
@@ -257,7 +257,7 @@ docker run -p 5000:5000 nnote-app
 ```
 
 \
-Docker Image is built succesfully, since I exposed `port 5000` from inside the Docker container to `port 5000` outside of the container, the correct URL to my nnote-app should be `localhost:5000` or `http://127.0.0.1:5000`
+The Docker image built successfully. Since I exposed `port 5000` from inside the Docker container to `port 5000` outside of the container, the correct URL to my nnote-app should be `localhost:5000` or `http://127.0.0.1:5000`
 ![image](/images/nnote/docker2.png)
 
 **Stage 2 is completed!** I'm excited for the next one -- **AWS Cloud**.
@@ -266,7 +266,7 @@ Docker Image is built succesfully, since I exposed `port 5000` from inside the D
 
 ## 3a. Workflows:
 
-What resources that I need on AWS: a MySQL Server, ECR->ECS->Task Definitaion->Service->Task(point back to my container image on ECR)
+What resources that I need on AWS: a MySQL Server, ECR->ECS->Task Definition->Service->Task(point back to my container image on ECR)
 
 **Database**
 
@@ -305,7 +305,7 @@ def create():
 
 **ECR**
 
-1. To create a **Elastic Container Repo** [³](#ref3), navigate to _AWS Console_ -> _Amazon Elastic Container Registry_ -> _repository_ -> _Create depository_
+1. To create a **Elastic Container Repo** [³](#ref3), navigate to _AWS Console_ -> _Amazon Elastic Container Registry_ -> _repository_ -> _Create repository_
 2. Configure:
    - Repository name = `nnote-ecr/app`
    - Image tag mutability = `Mutable`
@@ -313,7 +313,7 @@ def create():
 3. _Create_
 4. Click our repo _nnote-ecr.app_ -> _View push commands_ -> follow the instruction from AWS to push my local Docker image to AWS ECR
    ![image](/images/nnote/ecr-push.png)
-5. I also grabbed the the Repo URI on the way out for later
+5. I also grabbed the repo URI on the way out for later
 
 **ECS Cluster**
 
@@ -347,11 +347,11 @@ def create():
    - Service name = `nnote-service`
 4. _Create_
 
-If everything works as intented, our task will turn 1/1 shortly
+If everything works as intended, our task will turn 1/1 shortly
 
 ![image](/images/nnote/ecs-service-1-wait.png)
 
-Nothing good come easily. Something wrong with my image that cause my task to exit. Time for some troubleshootings.
+Nothing good comes easily. Something was wrong with my image and it caused my task to exit. Time for some troubleshooting.
 ![image](/images/nnote/ecs-service-1-error.png)
 ![image](/images/nnote/ecs-service-1-error-1.png)
 
@@ -361,7 +361,7 @@ I went back to my local computer to run `docker run` to see if my image is still
 ![image](/images/nnote/ecs-service-1-error-2.png)
 
 \
-Error `"Access denied for user 'root'@'74.212.237.134' (using password: YES)"` means db authentication isn't configured properly. I quickly check `__init__.py` and found my error. I rebuilt the container and run it locally. The error has gone.
+Error `"Access denied for user 'root'@'x.x.x.x' (using password: YES)"` means db authentication isn't configured properly. I quickly check `__init__.py` and found my error. I rebuilt the container and run it locally. The error has gone.
 ![image](/images/nnote/ecs-service-1-error-fixed.png)
 
 \
@@ -371,7 +371,7 @@ I push it to my ECR Repo and manually redeploy the Cluster service:
 2. _nnote-us-east-1-cluster_ -> _Services_ -> _nnote-service_
 3. Switch to _Tasks_ tab -> Under _Update service_ drop-down arrow > select _Force new deployment_
 
-Finger cross...
+Fingers crossed...
 ![image](/images/nnote/ecs-service-2-wait.png)
 
 Voila! The image seems to be interacting with the Database without any issue now.
@@ -405,7 +405,7 @@ Let's check our `nnote_database.user` on AWS RDS Database by navigate to MySQL W
 How about `nnote_database.note`? `SELECT * FROM nnote_database.note`
 ![image](/images/nnote/stage2-complete-1-db-note.png)
 
-Everything seems to be working as intented. But deploying this project involves a lot of manual work and the authentication between services are not secure. Let's streamline the CI/CD and enhance the authentication method at **Stage 4**
+Everything seems to be working as intended. But deploying this project involves a lot of manual work and the authentication between services are not secure. Let's streamline the CI/CD and enhance the authentication method at **Stage 4**
 
 # Stage 4: Hosting on AWS using Terraform
 
@@ -518,16 +518,16 @@ variable "vpc_sg_name" {
 }
 ```
 
-This stage went smoothly and I didn't encounter any issue which I was happy to cut it short to the **Final Stage**
+This stage went smoothly with no issues, so I'm happy to keep it short and move on to the **Final Stage**.
 
 # Stage 5: Automate deployment using Github Actions
 
-The goal of this stage is to transform my app into a ready-to-deploy application that can be use by anyone
+The goal of this stage is to transform my app into a ready-to-deploy application that can be used by anyone
 
 ## 5a. Github Actions Workflow:
 
 1. **Copy repo** to Github Actions Runner
-2. **AWS OICD** to authenticate runner with AWS
+2. **AWS OIDC** to authenticate runner with AWS
 3. **Create S3 bucket** to store Terraform backend tfstate file
 4. **Deploy Terraform**
 5. **Capture Terraform Output**
@@ -536,9 +536,9 @@ The goal of this stage is to transform my app into a ready-to-deploy application
 8. **Force ECS Cluster Service's redeployment**
 9. **Roll back if fail()** so that I don't have to clean up AWS Resources if something goes wrong, this is optional and I figure it would make my life so much better for testing
 
-**AWS OICD**
+**AWS OIDC**
 
-I read [⁴](#ref4) [⁵](#ref5) to setup AWS OICD role. It seems very straight forward so I won't document these steps. You will need to configre this from your AWS IAM using your Github token.
+I read [⁴](#ref4) [⁵](#ref5) to set up the AWS OIDC role. It is straightforward, so I won't document every step. In AWS IAM, you add GitHub as an OIDC identity provider and create a role that trusts your repository. No long-lived AWS keys are stored in GitHub.
 
 \
 **Injecting Secrets to Docker Image**
@@ -566,7 +566,7 @@ output "db_endpoint" {
 }
 ```
 
-I also output `ecr_uri`, `cluster_arn`, `service_name`, and `region` for login ECR, push Docker image and reploy cluster service later on.
+I also output `ecr_uri`, `cluster_arn`, `service_name`, and `region` for login ECR, push Docker image and redeploy the cluster service later on.
 
 ```bash
 # .github/workflows/deploy.yml
@@ -696,12 +696,12 @@ resource "aws_db_instance" "nnotedb" {
 
 [go back](#3a-workflows)
 
-### **[4] AWS OICD** {#ref4} 
+### **[4] AWS OIDC** {#ref4} 
 [https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
 
 [go back](#5a-github-actions-workflow)
 
-### **[5] GitHub Actions and AWS OICD** {#ref5} 
+### **[5] GitHub Actions and AWS OIDC** {#ref5} 
 [https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services)
 
 [go back](#5a-github-actions-workflow)

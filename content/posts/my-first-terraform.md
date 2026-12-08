@@ -17,11 +17,11 @@ The idea is to use Infrastructure as Code (IaC) to quickly spin up a simple yet 
 
 ## Testing:
 - I launched a `t3.micro` Linux instance in both the **Public Subnet** and **Private Subnet**.  
-- First, I SSH into the **Public Instance** using its public IP address.
+- First, I SSHed into the **Public Instance** using its public IP address.
 ![image](/images/my-first-terraform/sshpublic.png)
-- Then, I recreated my private key and stored it on the Public Instance, before SSH into the **Private Instance** using its private IP address.
+- Then, I copied my private key to the Public Instance before SSHing into the **Private Instance** using its private IP address.
 ![image](/images/my-first-terraform/sshprivate.png)
-- From Private Instance, I couldn't ping google.com nor able to `yum update it`. The first thing I check was my Route Tables and voila, looks like I forgot to associate my Private RT with Private subnet, therefore AWS has to created a default RT and associated it with the Private Subnet which is not what we want because our instance cannot reach NAT Gateway therefore no connection.
+- From the Private Instance, I couldn't ping google.com or run `yum update`. The first thing I checked was my route tables. I had forgotten to associate my Private Route Table with the Private Subnet. Without that association, the subnet used the VPC's main route table, which has no route to the NAT Gateway, so the instance had no internet access.
 ![image](/images/my-first-terraform/routetablemessup.png)
 - I went back to my main.tf and added this block...
 ```
@@ -36,9 +36,9 @@ resource "aws_route_table_association" "private" {
 terraform plan
 terraform apply --auto-approve
 ```
-...make sure Private Route Table is in placed, as you can see, the Private Subnet is now properly...
+...and checked that the Private Route Table is in place. As you can see, the Private Subnet is now properly associated...
 ![image](/images/my-first-terraform/routetablecorrected.png)
-... I can ping and update Private Instance as the traffic has succesfully flows through the Private Route Table and reach NAT Gateway!
+...and I can ping and update the Private Instance, because traffic now flows through the Private Route Table to the NAT Gateway!
 ![image](/images/my-first-terraform/testconnection1.png)
 ![image](/images/my-first-terraform/testconnection2.png)
 
@@ -49,7 +49,9 @@ terraform apply --auto-approve
   ssh-keygen -t rsa -b 2048 -f C:\path\to\your\keyfile  
   ```  
 - I used this key pair for both the **Public** and **Private Instances**.  
-- To SSH into the private instance, I created a new private key on the **Public Instance**, pasted it in, and used it for access. I know this isn’t the most secure way to handle things, but it helped me keep it simple for this demo.
+- To SSH into the private instance, I created a new private key on the **Public Instance**, pasted it in, and used it for access. I know this isn’t the most secure way to handle things, but it kept this demo simple. A private key should never sit on a bastion host.
 
 ## Room for Improvement:
-- Going forward, it would be much better to use **AWS Secrets Manager** to securely store and manage secrets. This would help scale things more securely and take the guesswork out of key management.
+- Instead of copying the private key to the Public Instance, use **SSH agent forwarding** or `ssh -J` (ProxyJump), so the key never leaves my computer.
+- Better still, use **AWS Systems Manager Session Manager**. It needs no SSH keys, no open port 22, and no public instance at all.
+- Remember that a **NAT Gateway** is billed per hour (about $32 a month in most regions), so destroy the stack when the demo is done.
