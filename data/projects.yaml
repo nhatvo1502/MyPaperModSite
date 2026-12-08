@@ -7,6 +7,7 @@
   stack: [Lightsail, Docker, Caddy, Terraform]
 - post: posts/002-aws-credential-report.md
   stack: [GitHub Actions, OIDC, IAM, S3]
+  repo: https://github.com/nhatvo1502/Credential-Report
 - post: posts/flask-note-w-aws-terraform.md
   stack: [Python, Flask, Docker, ECS Fargate, RDS, Terraform, GitHub Actions]
   repo: https://github.com/nhatvo1502/python-website
