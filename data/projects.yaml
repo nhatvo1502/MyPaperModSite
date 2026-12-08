@@ -1,0 +1,24 @@
+# Projects page (/projects/). Order here is the order on the page.
+# post: path of the write-up under content/; title, summary and cover come from it.
+- post: posts/how-blog-nvo-one-runs.md
+  stack: [Hugo, S3, CloudFront, GitHub Actions, OIDC, CloudFormation]
+  repo: https://github.com/nhatvo1502/MyPaperModSite
+- post: posts/self-hosting-vaultwarden.md
+  stack: [Lightsail, Docker, Caddy, Terraform]
+- post: posts/002-aws-credential-report.md
+  stack: [GitHub Actions, OIDC, IAM, S3]
+- post: posts/flask-note-w-aws-terraform.md
+  stack: [Python, Flask, Docker, ECS Fargate, RDS, Terraform, GitHub Actions]
+  repo: https://github.com/nhatvo1502/python-website
+- post: posts/rekcognition.md
+  stack: [Lambda, Rekognition, S3, Terraform, Python]
+  repo: https://github.com/nhatvo1502/aws-rekognition-image-processing
+- post: posts/my-first-terraform.md
+  stack: [Terraform, VPC, NAT Gateway, EC2]
+  repo: https://github.com/nhatvo1502/my-first-terraform
+- post: posts/shopify-daily-report.md
+  stack: [Lambda, EventBridge, DynamoDB, Power BI, Python]
+  repo: https://github.com/nhatvo1502/shopify-api-report
+- post: posts/twilio-microservice.md
+  stack: [API Gateway, Lambda, Twilio, Python]
+  repo: https://github.com/nhatvo1502/twilio-microservice

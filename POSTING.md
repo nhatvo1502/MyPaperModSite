@@ -40,6 +40,22 @@ git push origin publish
 
 3. Check the run under GitHub → Actions → Deploy blog.nvo.one, then open the site.
 
+## Cover image and Projects page
+
+Give each post a cover so it gets a thumbnail in the post list, on the Projects page
+and in LinkedIn link previews. Use the architecture diagram (PNG or JPG; LinkedIn
+can't show SVG):
+
+```yaml
+cover:
+    image: '/images/my-new-post/architecture.png'
+    alt: 'What the diagram shows'
+    dark: true   # only if the diagram is drawn on a black background
+```
+
+To list a post on the Projects page, add it to `data/projects.yaml` with its tech
+stack and, if public, the repo link. Title and summary come from the post.
+
 ## Drafts
 
 Posts with `draft: true` stay in the repo but are **not** published. Commit them

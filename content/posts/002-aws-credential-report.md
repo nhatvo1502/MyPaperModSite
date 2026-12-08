@@ -8,6 +8,9 @@ categories:
     - AWS
     - GitHub Actions
     - Security
+cover:
+    image: '/images/aws-credential-report/architecture.png'
+    alt: 'Architecture: a weekly GitHub Actions job assumes an IAM role through OIDC, generates the credential report and stores it in a private S3 bucket'
 ---
 
 The IAM credential report is a CSV that lists every user in an AWS account with the state of their password, MFA and access keys: when each was last used and when each key was last rotated. It's one of the quickest ways to spot a forgotten user or a key that hasn't been rotated in years. It is also easy to forget to look at it.
@@ -34,6 +37,8 @@ The fix is to keep the commands that share data in one step, or pass values betw
 **It used a long-lived access key.** I created an IAM user, generated an access key, and stored it in GitHub secrets. That key never expires, works from anywhere, and has to be rotated by hand. For a job whose whole purpose is to find stale keys, that is a little ironic.
 
 ## The setup now
+
+![Architecture: a weekly GitHub Actions job assumes an IAM role through OIDC, generates the credential report and stores it in a private S3 bucket](/images/aws-credential-report/architecture.svg)
 
 ### 1. An OIDC role that only this workflow can use
 

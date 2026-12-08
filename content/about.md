@@ -4,6 +4,13 @@ date: 2024-01-08T16:40:52-08:00
 draft: false
 author: Nhat Vo
 comments: false
+hidemeta: true
+ShowToc: false
+ShowBreadCrumbs: false
+ShowPostNavLinks: false
+ShowShareButtons: false
+aliases:
+    - /posts/about-me/
 ---
 
 I'm Nhat Vo, an IT Manager in Southern California who builds on AWS. I've worked in IT for 10 years, starting in IT support and system administration and moving into managing IT and running workloads in the cloud.
@@ -27,4 +34,4 @@ This blog is my lab notebook. Each post is a real project: what I built, what br
 
 > "Humility is not thinking less of yourself, it's thinking of yourself less." – Rick Warren
 
-![image](/images/stock/about-me.jpg)
+![Nhat on a hike](/images/about/about-me.jpg)

@@ -1,0 +1,225 @@
+/* Site look on top of PaperMod. PaperMod loads every file in assets/css/extended/. */
+
+/* ---------- Fonts (self-hosted, latin subset, OFL licensed; see /fonts/) ---------- */
+@font-face {
+    font-family: "Inter";
+    src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "JetBrains Mono";
+    src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "JetBrains Mono";
+    src: url("/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+}
+code, pre, kbd, samp {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.post-content code { font-size: 0.88em; }
+
+/* ---------- Accent color ---------- */
+:root {
+    --accent: #0f766e;          /* teal 700 */
+    --accent-soft: #ccfbf1;     /* teal 100 */
+    --accent-ink: #115e59;
+}
+:root[data-theme="dark"] {
+    --accent: #2dd4bf;          /* teal 400 */
+    --accent-soft: rgba(45, 212, 191, 0.14);
+    --accent-ink: #5eead4;
+}
+
+::selection { background: var(--accent-soft); }
+
+.post-content a,
+.post-description a,
+.home-info .entry-content a {
+    color: var(--accent);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 40%, transparent);
+    text-decoration: none;
+}
+.post-content a:hover { box-shadow: 0 2px 0 var(--accent); }
+.post-content a code { color: var(--accent); }
+
+#menu .active { border-bottom-color: var(--accent); }
+#menu a:hover { color: var(--accent); }
+.logo a { letter-spacing: -0.02em; }
+
+.post-tags a {
+    background: var(--accent-soft);
+    border-color: transparent;
+    color: var(--accent-ink);
+}
+.post-tags a:hover { background: var(--accent); color: var(--theme); }
+
+.post-content blockquote { border-inline-start-color: var(--accent); }
+
+/* ---------- Diagrams and screenshots ---------- */
+/* Every diagram now has a solid background, so a thin frame is enough to set it off in both themes. */
+.post-content img {
+    border-radius: var(--radius);
+}
+.post-content img[src*="drawio"],
+.post-content img[src*="architecture."],
+.post-content img[src*="/cover."] {
+    border: 1px solid var(--border);
+}
+
+/* ---------- Home: intro card ---------- */
+.home-hero {
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+    min-height: 0;
+    padding: 28px;
+    margin-top: 8px;
+    background: var(--entry);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background-image: radial-gradient(circle at 100% 0, var(--accent-soft), transparent 55%);
+}
+.hero-avatar {
+    flex: none;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--accent);
+}
+.home-hero .entry-header h1 { font-size: 32px; letter-spacing: -0.02em; }
+.home-hero .entry-content { color: var(--secondary); font-size: 17px; line-height: 1.6; }
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+.hero-button {
+    display: inline-block;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--accent);
+    color: var(--theme);
+    transition: opacity 0.2s;
+}
+.hero-button + .hero-button {
+    background: transparent;
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.hero-button:hover { opacity: 0.85; }
+.hero-actions .social-icons { padding: 0; margin-inline-start: 4px; }
+.hero-actions .social-icons a:hover { color: var(--accent); }
+
+.home-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--secondary);
+    margin: 8px 0 14px;
+}
+
+@media (max-width: 600px) {
+    .home-hero { flex-direction: column; align-items: flex-start; padding: 22px; }
+    .hero-avatar { width: 96px; height: 96px; }
+    .home-hero .entry-header h1 { font-size: 28px; }
+}
+
+/* ---------- Post list: thumbnail on the right ---------- */
+.post-entry .entry-cover {
+    margin-bottom: 0;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+.post-entry .entry-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 6px;
+}
+/* Diagrams drawn on black get a matching dark frame. */
+.entry-cover.cover-dark,
+.project-cover.cover-dark { background: #121212; }
+@media (min-width: 700px) {
+    .post-entry:has(.entry-cover) {
+        display: grid;
+        grid-template-columns: 1fr 200px;
+        column-gap: 22px;
+        align-items: start;
+    }
+    .post-entry:has(.entry-cover) > :not(.entry-cover):not(.entry-link) { grid-column: 1; }
+    .post-entry .entry-cover {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        aspect-ratio: 16 / 10;
+        align-self: center;
+    }
+}
+@media (max-width: 699px) {
+    .post-entry .entry-cover { aspect-ratio: 16 / 8; margin-bottom: 14px; }
+}
+.post-entry:hover .entry-header h2 { color: var(--accent); }
+
+/* ---------- Projects page ---------- */
+.projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+}
+.project-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--entry);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+}
+.project-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.project-cover {
+    display: block;
+    background: #fff;
+    aspect-ratio: 16 / 8;
+    border-bottom: 1px solid var(--border);
+}
+.project-cover img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
+.project-body { padding: 18px 20px 20px; display: flex; flex-direction: column; flex: 1; }
+.project-body h2 { font-size: 19px; line-height: 1.35; margin-bottom: 8px; }
+.project-body h2 a:hover { color: var(--accent); }
+.project-body p { color: var(--secondary); font-size: 14.5px; line-height: 1.55; margin-bottom: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+.chips li {
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+.project-links { margin-top: auto; display: flex; gap: 18px; flex-wrap: wrap; font-size: 14.5px; font-weight: 600; }
+.project-links a { color: var(--accent); }
+.project-links a:hover { text-decoration: underline; }
+
+/* Projects page is wider than an article. */
+.main:has(.projects-grid) { max-width: calc(1040px + var(--gap) * 2); }

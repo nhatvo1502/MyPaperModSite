@@ -8,6 +8,10 @@ categories:
     - AWS
     - Terraform
     - Python
+cover:
+    image: '/images/rekognition/Rekognition.drawio.png'
+    alt: 'S3, Lambda and Rekognition image pipeline'
+    dark: true
 ---
 ![Architecture: S3 input bucket triggers Lambda, which calls Rekognition and writes to an output bucket](/images/rekognition/Rekognition.drawio.png#center)
 
