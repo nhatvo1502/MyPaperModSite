@@ -3,20 +3,89 @@ title: 'Tagging Images Automatically with AWS Lambda and Rekognition'
 date: 2025-02-27T13:35:59-08:00
 draft: false
 author: Nhat Vo
+summary: 'Drop a photo into S3 and get back a thumbnail and a JSON file of what is in it. Built with Lambda, Rekognition and Terraform.'
+categories:
+    - AWS
+    - Terraform
+    - Python
 ---
-![image](/images/rekognition/Rekognition.drawio.png#center)
+![Architecture: S3 input bucket triggers Lambda, which calls Rekognition and writes to an output bucket](/images/rekognition/Rekognition.drawio.png#center)
 
-## Intro:
-Recently, I explored a simple yet powerful way to achieve image processing using AWS Lambda and AWS Rekognition. With Machine Learning on the rise, I think it would be a cool project for me to get my hands on this topic.
-![image](/images/rekognition/About_WildBird-mobile.jpg#center)
+I wanted a hands-on first project with AWS's machine learning services. The result is a small serverless pipeline: upload a photo to an S3 bucket, and a few seconds later a resized copy and a JSON file listing what Rekognition found in it appear in a second bucket. Everything is deployed with Terraform.
 
-![image](/images/rekognition/meta2.png#center)
+For example, this photo of a bird:
 
-In this post, I’ll walk through a scalable and cost-effective approach: using AWS Lambda to process images stored in an S3 bucket, analyze their content with Rekognition to identify objects, faces, or text, and then store the extracted metadata in another S3 bucket for further use.
+![A photo of a bird used as test input](/images/rekognition/About_WildBird-mobile.jpg#center)
 
-## Terraform:
-### 1. S3
-I created two S3 buckets: one for input images and one for storing Rekognition metadata and resized images. While it is possible to use a single bucket, I would not recommend it, as putting a new image into the same bucket that triggers the Lambda function could cause the application to enter an infinite loop.
+comes back with labels like these:
+
+![The JSON metadata Rekognition produced for the bird photo](/images/rekognition/meta2.png#center)
+
+The code is on [GitHub](https://github.com/nhatvo1502/aws-rekognition-image-processing).
+
+## How it works
+
+1. An image lands in the **input bucket**.
+2. S3 sends an `ObjectCreated` event that invokes the **Lambda function**.
+3. The function resizes the image with Pillow and saves the copy to the **output bucket**.
+4. It sends the original to **Rekognition** `DetectLabels` and writes the label names as JSON to `metadata/` in the output bucket.
+
+## The Lambda function
+
+The whole function is about 40 lines of Python:
+
+```python
+import boto3
+import os
+from PIL import Image
+import json
+
+s3 = boto3.client("s3")
+rekognition = boto3.client("rekognition")
+
+def lambda_handler(event, context):
+    bucket = event["Records"][0]["s3"]["bucket"]["name"]
+    key = event["Records"][0]["s3"]["object"]["key"]
+
+    # Download image
+    download_path = f"/tmp/{key}"
+    s3.download_file(bucket, key, download_path)
+
+    # Resize image
+    resize_path = f"/tmp/resized-{key}"
+    with Image.open(download_path) as img:
+        img = img.resize((300, 300))
+        img.save(resize_path)
+
+    # Upload resized image
+    output_bucket = os.environ["OUTPUT_BUCKET"]
+    s3.upload_file(resize_path, output_bucket, f"resized-{key}")
+
+    # Analyze image using Rekognition
+    with open(download_path, "rb") as image:
+        response = rekognition.detect_labels(Image={"Bytes": image.read()})
+
+    labels = [label["Name"] for label in response["Labels"]]
+
+    # Store metadata in S3 as JSON
+    metadata = {"image": key, "labels": labels}
+    s3.put_object(
+        Bucket=output_bucket,
+        Key=f"metadata/{key}.json",
+        Body=json.dumps(metadata)
+    )
+
+    return {"statusCode": 200, "body": json.dumps(f"Processed {key}")}
+```
+
+Pillow isn't part of the Lambda Python runtime, so I used a prebuilt layer from the [Klayers](https://github.com/keithrozario/Klayers) project instead of packaging it myself.
+
+## The infrastructure in Terraform
+
+### Two buckets, on purpose
+
+One bucket for input and one for output. With a single bucket, every resized image the function writes would be a new object, which would trigger the function again, which would write another image: an infinite loop that bills you per invocation.
+
 ```terraform
 # S3
 resource "aws_s3_bucket" "input_bucket" {
@@ -27,8 +96,8 @@ resource "aws_s3_bucket" "output_bucket" {
   bucket = "serverless-image-out-bucket"
 }
 ```
-### 2. Lambda
-I created a Lambda function using Python 3.9 and used a customized layer from the user "Klayers" to import the PIL library.
+
+### The function
 
 ```terraform
 # Lambda Function
@@ -60,11 +129,9 @@ resource "aws_lambda_permission" "allow_s3" {
 }
 ```
 
-### 3. Permissions and Roles
+### Permissions
 
-I created a custom inline IAM role for the Lambda function and granted it the necessary permissions to execute tasks involving both S3 buckets and the CloudWatch LogGroup.
-
-To keep the demo simple, I attached the AWS managed `AmazonS3FullAccess` and `AmazonRekognitionFullAccess` policies. In production, I would scope the role to the two buckets and to `rekognition:DetectLabels` only.
+The function's role needs to read the input bucket, write the output bucket, call Rekognition and write logs.
 
 ```terraform
 resource "aws_iam_role" "lambda_role" {
@@ -112,9 +179,11 @@ resource "aws_iam_role_policy" "logging" {
 }
 ```
 
-### 4. S3 Triggers
+To keep this demo short, I attached the AWS managed `AmazonS3FullAccess` and `AmazonRekognitionFullAccess` policies. They work, but they let the function read and delete every bucket in the account. A production version should grant only `s3:GetObject` on the input bucket, `s3:PutObject` on the output bucket, and `rekognition:DetectLabels`.
 
-Finally, I created a trigger event so that every time a new object is added to the input S3 bucket, it will invoke the Lambda function to process the image. The `depends_on` attribute ensures that the Lambda function is created before the trigger is assigned.
+### The trigger
+
+Every new object in the input bucket invokes the function. `depends_on` makes sure the function exists before S3 is told to call it.
 
 ```terraform
 resource "aws_s3_bucket_notification" "s3_trigger" {
@@ -129,13 +198,9 @@ resource "aws_s3_bucket_notification" "s3_trigger" {
 }
 ```
 
-## Deploy:
+## Deploying and testing
 
-### 1. AWS CLI
-
-I created an AWS CLI account with full permissions since I will deploy the Terraform files remotely from my local computer.
-
-### 2. Terraform CLI:
+I deployed from my laptop with the Terraform CLI:
 
 ```sh
 terraform fmt # Format main.tf to ensure consistency in syntax
@@ -144,28 +209,26 @@ terraform plan # Review what I'm about to deploy
 terraform apply --auto-approve # Deploy main.tf
 ```
 
-## Testing:
-
-The test is straightforward. I upload a picture of a random animal into the input S3 bucket. The presence of a new object in this bucket triggers the Lambda function, which also logs an entry in the CloudWatch LogGroup. The Lambda function performs two tasks:
-1. Makes a copy of the original picture, resizes it, and stores it in the output bucket.
-2. Uses AWS Rekognition to analyze the image content and outputs the metadata as a JSON file into the output bucket.
-
-But first things first, I will check if my terraform file has been deployed correctly by running this command:
+Then I checked that every resource was in the state:
 
 ```sh
 terraform state list
 ```
-![image](/images/rekognition/terraformstatelist.png#center)
+![Output of terraform state list](/images/rekognition/terraformstatelist.png#center)
 
-It works perfectly, and here is the result.
-![image](/images/rekognition/s3output.png#center)
+To test, I uploaded a photo of an animal to the input bucket. Within a few seconds, the resized image and its metadata file were in the output bucket, and the run showed up in the function's CloudWatch logs.
 
-## Refinement:
+![The output bucket with the resized image and its metadata](/images/rekognition/s3output.png#center)
 
-I have only scratched the surface of AWS Rekognition's use cases. This small application can be scaled up to handle a large volume of images in bulk where Rekognition has a lot more to offer.
+## What I'd change
 
-## Resources and Credits
-*Klayer https://github.com/keithrozario/Klayers* \
-*Rekognition Python https://docs.aws.amazon.com/rekognition/latest/customlabels-dg/ex-lambda.html*
+- **Least-privilege IAM**, as described above.
+- **Keep the aspect ratio.** `img.resize((300, 300))` stretches non-square photos. `img.thumbnail((300, 300))` shrinks them to fit instead.
+- **Handle every record and odd file names.** The function only reads the first record in the event, and object keys arrive URL-encoded, so a file name with spaces fails. Looping over `event["Records"]` and decoding the key with `urllib.parse.unquote_plus` fixes both.
+- **A current runtime.** Python 3.9 is past its end of support on Lambda, so the function and the layer should move to a newer version.
+- **Use more of Rekognition.** `DetectLabels` returns confidence scores and bounding boxes that I threw away. Keeping them, or adding `DetectText` and `DetectFaces`, would make the metadata far more useful.
 
-Check out this project on my [GitHub](https://github.com/nhatvo1502/aws-rekognition-image-processing).
+## Resources
+
+- [Klayers](https://github.com/keithrozario/Klayers): prebuilt Lambda layers for Python packages
+- [Rekognition with Lambda](https://docs.aws.amazon.com/rekognition/latest/customlabels-dg/ex-lambda.html) (AWS docs)

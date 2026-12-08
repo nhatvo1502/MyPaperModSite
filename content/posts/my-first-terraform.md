@@ -1,57 +1,82 @@
 ---
-title: 'My First Terraform'
+title: 'My First Terraform: A Public and Private Subnet VPC on AWS'
 date: 2025-02-13T17:04:35-08:00
 draft: false
+author: Nhat Vo
+summary: 'A VPC with public and private subnets and a NAT Gateway, built with Terraform, and the missing route table association that broke it.'
+categories:
+    - AWS
+    - Terraform
 ---
-![image](/images/my-first-terraform/my-first-terraform.drawio.png)
+![Architecture: a VPC with a public subnet, an internet gateway, a NAT Gateway and a private subnet](/images/my-first-terraform/my-first-terraform.drawio.png)
 
-Check out my project on [GitHub](https://github.com/nhatvo1502/my-first-terraform)
-## The Goal:
-The idea is to use Infrastructure as Code (IaC) to quickly spin up a simple yet secure virtual network on AWS. Terraform CLI is my tool of choice for managing it all, so I can automate the setup and ensure everything stays organized and reproducible.
+My first Terraform project was the classic AWS network: a VPC with a public subnet that faces the internet and a private subnet that can reach out but can't be reached. Building it as code instead of in the console means I can create it, break it, destroy it and rebuild it in minutes. And I did break it, which turned out to be the most useful part.
 
-## What’s Inside the Infrastructure:
-- **A VPC** in the `us-west-1` region with a CIDR block of `10.0.0.0/16`—this is the foundation of the network.  
-- **A Public Subnet** (`10.0.1.0/24`) connected to the internet via an Internet Gateway. The cool thing is that all the traffic from this subnet can flow freely to the internet, thanks to a simple Public Route Table.  
-- **A Private Subnet** (`10.0.2.0/24`) that’s a little more closed off—this one doesn’t have direct internet access.  
-- **A NAT Gateway** placed in the public subnet, with an Elastic IP. This allows instances in the private subnet to reach the internet for things like updates, but without exposing them to the outside world. We handle all this securely with a Private Route Table.
+The code is on [GitHub](https://github.com/nhatvo1502/my-first-terraform).
 
-## Testing:
-- I launched a `t3.micro` Linux instance in both the **Public Subnet** and **Private Subnet**.  
-- First, I SSHed into the **Public Instance** using its public IP address.
-![image](/images/my-first-terraform/sshpublic.png)
-- Then, I copied my private key to the Public Instance before SSHing into the **Private Instance** using its private IP address.
-![image](/images/my-first-terraform/sshprivate.png)
-- From the Private Instance, I couldn't ping google.com or run `yum update`. The first thing I checked was my route tables. I had forgotten to associate my Private Route Table with the Private Subnet. Without that association, the subnet used the VPC's main route table, which has no route to the NAT Gateway, so the instance had no internet access.
-![image](/images/my-first-terraform/routetablemessup.png)
-- I went back to my main.tf and added this block...
-```
+## What's in the network
+
+- **A VPC** in `us-west-1` with the CIDR block `10.0.0.0/16`.
+- **A public subnet** (`10.0.1.0/24`) whose route table sends `0.0.0.0/0` to an **internet gateway**. Instances here get public IPs.
+- **A private subnet** (`10.0.2.0/24`) with no direct route from the internet.
+- **A NAT Gateway** with an Elastic IP, placed in the public subnet. The private subnet's route table sends outbound traffic to it, so private instances can download updates without being exposed.
+- **One `t3.micro` instance in each subnet**, and a security group that allows SSH in and all traffic out.
+
+## Testing, and the bug
+
+I SSHed into the public instance using its public IP:
+
+![SSH session into the public instance](/images/my-first-terraform/sshpublic.png)
+
+From there, I jumped to the private instance using its private IP:
+
+![SSH session from the public instance into the private instance](/images/my-first-terraform/sshprivate.png)
+
+So far so good. But on the private instance, `ping google.com` and `yum update` both failed.
+
+I checked the route tables first. I had defined a private route table pointing at the NAT Gateway, but I never associated it with the private subnet. A subnet without an explicit association uses the VPC's **main route table**, which only has the local route. So the private instance had no path to the NAT Gateway, and no internet.
+
+![The private subnet still associated with the VPC's main route table](/images/my-first-terraform/routetablemessup.png)
+
+The fix was one resource:
+
+```hcl
 # Associate Private Route Table with Private Subnet
 resource "aws_route_table_association" "private" {
-	subnet_id = aws_subnet.terraform_private_subnet_1.id
-	route_table_id = aws_route_table.terraform_rt_private_1.id
+  subnet_id      = aws_subnet.terraform_private_subnet_1.id
+  route_table_id = aws_route_table.terraform_rt_private_1.id
 }
 ```
-...rerun terraform...
-```
+
+Then I applied it:
+
+```bash
 terraform plan
 terraform apply --auto-approve
 ```
-...and checked that the Private Route Table is in place. As you can see, the Private Subnet is now properly associated...
-![image](/images/my-first-terraform/routetablecorrected.png)
-...and I can ping and update the Private Instance, because traffic now flows through the Private Route Table to the NAT Gateway!
-![image](/images/my-first-terraform/testconnection1.png)
-![image](/images/my-first-terraform/testconnection2.png)
 
+The private subnet now uses the private route table:
 
-## Key Pairs and Security Notes:
-- To keep things simple, I generated a **public/private key pair** on my local computer using PowerShell:  
-  ```bash  
-  ssh-keygen -t rsa -b 2048 -f C:\path\to\your\keyfile  
-  ```  
-- I used this key pair for both the **Public** and **Private Instances**.  
-- To SSH into the private instance, I created a new private key on the **Public Instance**, pasted it in, and used it for access. I know this isn’t the most secure way to handle things, but it kept this demo simple. A private key should never sit on a bastion host.
+![The private subnet associated with the private route table](/images/my-first-terraform/routetablecorrected.png)
 
-## Room for Improvement:
-- Instead of copying the private key to the Public Instance, use **SSH agent forwarding** or `ssh -J` (ProxyJump), so the key never leaves my computer.
-- Better still, use **AWS Systems Manager Session Manager**. It needs no SSH keys, no open port 22, and no public instance at all.
-- Remember that a **NAT Gateway** is billed per hour (about $32 a month in most regions), so destroy the stack when the demo is done.
+And the private instance can reach the internet through the NAT Gateway:
+
+![Ping from the private instance succeeding](/images/my-first-terraform/testconnection1.png)
+![yum update on the private instance succeeding](/images/my-first-terraform/testconnection2.png)
+
+The lesson: in Terraform, creating a route table does nothing until something uses it. `terraform plan` was happy, because nothing was wrong with the code, only with what I asked for.
+
+## Keys, and what I'd do differently
+
+I generated one key pair on my laptop and used it for both instances:
+
+```bash
+ssh-keygen -t rsa -b 2048 -f C:\path\to\your\keyfile
+```
+
+To reach the private instance, I copied the private key onto the public instance. It kept the demo simple, but a private key should never sit on a bastion host: anyone who gets into that host gets into everything behind it. If I built this again:
+
+- **Use `ssh -J` (ProxyJump) or agent forwarding**, so the key never leaves my laptop.
+- **Better, use AWS Systems Manager Session Manager.** It needs no SSH keys, no open port 22, and no public instance at all.
+- **Limit SSH to my own IP.** The security group allows port 22 from `0.0.0.0/0`, which invites constant scanning.
+- **Destroy it when done.** A NAT Gateway is billed by the hour, about $32 a month in most regions before data charges, so this stack shouldn't be left running.
