@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#444;stroke-width:1.5;rx:8}
+      .aws{fill:#fff7ec;stroke:#d9822b}
+      .gh{fill:#f1f3f6;stroke:#555}
+      .t{font-weight:bold;text-anchor:middle}
+      .s{font-size:12px;fill:#555;text-anchor:middle}
+      .l{font-size:12px;fill:#333}
+      .line{stroke:#444;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .dash{stroke-dasharray:5 4}
+      .h{font-size:13px;font-weight:bold;fill:#666;letter-spacing:1px}
+    </style>
+  </defs>
+  <rect width="1000" height="520" fill="#fff"/>
+
+  <text x="20" y="30" class="h">PUBLISH</text>
+  <!-- deploy row -->
+  <rect x="20" y="50" width="160" height="70" class="box"/>
+  <text x="100" y="80" class="t">My Mac</text>
+  <text x="100" y="100" class="s">Hugo, hugo server -D</text>
+
+  <rect x="230" y="50" width="170" height="70" class="box gh"/>
+  <text x="315" y="80" class="t">GitHub repo</text>
+  <text x="315" y="100" class="s">publish branch</text>
+
+  <rect x="450" y="50" width="190" height="70" class="box gh"/>
+  <text x="545" y="80" class="t">GitHub Actions</text>
+  <text x="545" y="100" class="s">build with Hugo 0.171</text>
+
+  <rect x="690" y="50" width="290" height="70" class="box aws"/>
+  <text x="835" y="80" class="t">IAM role (OIDC)</text>
+  <text x="835" y="100" class="s">short-lived keys, this site only</text>
+
+  <path d="M180 85 H226" class="line"/><text x="183" y="72" class="l">git push</text>
+  <path d="M400 85 H446" class="line"/>
+  <path d="M640 85 H686" class="line"/>
+
+  <!-- S3 -->
+  <rect x="690" y="190" width="290" height="80" class="box aws"/>
+  <text x="835" y="220" class="t">S3 bucket</text>
+  <text x="835" y="240" class="s">private, versioned (30 days)</text>
+  <text x="835" y="256" class="s">us-west-1</text>
+  <path d="M835 120 V186" class="line"/><text x="845" y="160" class="l">s3 sync --delete</text>
+
+  <text x="20" y="330" class="h">READ</text>
+  <!-- request row -->
+  <rect x="20" y="350" width="160" height="70" class="box"/>
+  <text x="100" y="380" class="t">Reader</text>
+  <text x="100" y="400" class="s">blog.nvo.one</text>
+
+  <rect x="230" y="350" width="170" height="70" class="box aws"/>
+  <text x="315" y="380" class="t">Route 53</text>
+  <text x="315" y="400" class="s">alias A / AAAA</text>
+
+  <rect x="450" y="340" width="230" height="160" class="box aws"/>
+  <text x="565" y="368" class="t">CloudFront</text>
+  <text x="565" y="392" class="s">TLS cert from ACM (us-east-1)</text>
+  <text x="565" y="412" class="s">Function: www → blog 301,</text>
+  <text x="565" y="428" class="s">/post/ → /post/index.html</text>
+  <text x="565" y="452" class="s">Security headers policy</text>
+  <text x="565" y="476" class="s">Cache invalidated on deploy</text>
+
+  <path d="M180 385 H226" class="line"/>
+  <path d="M400 385 H446" class="line"/>
+  <path d="M680 380 C 760 380, 835 340, 835 274" class="line"/>
+  <text x="748" y="352" class="l">reads via OAC</text>
+  <path d="M640 120 C 640 150, 600 300, 600 336" class="line dash"/>
+  <text x="520" y="200" class="l">invalidate /*</text>
+
+  <!-- account guardrails -->
+  <rect x="740" y="400" width="240" height="100" class="box" style="fill:#f7f7f7;stroke:#999"/>
+  <text x="860" y="426" class="t">Account guardrails</text>
+  <text x="860" y="450" class="s">CloudTrail, all regions</text>
+  <text x="860" y="468" class="s">$10/month budget alert</text>
+  <text x="860" y="486" class="s">MFA, no long-lived keys</text>
+</svg>
