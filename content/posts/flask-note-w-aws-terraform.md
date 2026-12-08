@@ -9,6 +9,10 @@ categories:
 date: 2025-03-07T07:54:28-08:00
 draft: false
 author: Nhat Vo
+cover:
+    image: '/images/nnote/python-website.drawio.png'
+    alt: 'Architecture of the Flask notes app on ECS Fargate and RDS'
+    dark: true
 ---
 
 ![image](/images/nnote/python-website.drawio.png)

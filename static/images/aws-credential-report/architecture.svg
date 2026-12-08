@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#444;stroke-width:1.5;rx:8}
+      .aws{fill:#fff7ec;stroke:#d9822b}
+      .gh{fill:#f1f3f6;stroke:#555}
+      .t{font-weight:bold;text-anchor:middle}
+      .s{font-size:12px;fill:#555;text-anchor:middle}
+      .l{font-size:12px;fill:#333}
+      .line{stroke:#444;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .h{font-size:13px;font-weight:bold;fill:#666;letter-spacing:1px}
+    </style>
+  </defs>
+  <rect width="1000" height="340" fill="#fff"/>
+
+  <text x="20" y="40" class="h">GITHUB</text>
+  <rect x="20" y="60" width="200" height="80" class="box gh"/>
+  <text x="120" y="95" class="t">Schedule</text>
+  <text x="120" y="115" class="s">every Monday (cron)</text>
+
+  <rect x="280" y="60" width="220" height="80" class="box gh"/>
+  <text x="390" y="95" class="t">GitHub Actions job</text>
+  <text x="390" y="115" class="s">short-lived OIDC token</text>
+
+  <path d="M220 100 H276" class="line"/>
+
+  <text x="20" y="210" class="h">AWS ACCOUNT</text>
+  <rect x="280" y="230" width="220" height="80" class="box aws"/>
+  <text x="390" y="265" class="t">IAM role (OIDC)</text>
+  <text x="390" y="285" class="s">trusts this repo only</text>
+
+  <rect x="560" y="230" width="200" height="80" class="box aws"/>
+  <text x="660" y="265" class="t">IAM credential report</text>
+  <text x="660" y="285" class="s">users, MFA, key ages</text>
+
+  <rect x="800" y="230" width="180" height="80" class="box aws"/>
+  <text x="890" y="265" class="t">Private S3 bucket</text>
+  <text x="890" y="285" class="s">weekly CSV archive</text>
+
+  <rect x="560" y="60" width="420" height="80" class="box"/>
+  <text x="770" y="95" class="t">Job log</text>
+  <text x="770" y="115" class="s">console users without MFA flagged</text>
+
+  <path d="M390 140 V226" class="line"/><text x="398" y="190" class="l">AssumeRoleWithWebIdentity</text>
+  <path d="M500 270 H556" class="line"/>
+  <path d="M760 270 H796" class="line"/>
+  <path d="M660 230 V144" class="line"/><text x="668" y="190" class="l">parse CSV</text>
+</svg>

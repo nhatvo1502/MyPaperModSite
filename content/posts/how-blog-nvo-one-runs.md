@@ -10,6 +10,9 @@ categories:
     - Security
 aliases:
     - /posts/007-website-hosting/
+cover:
+    image: '/images/how-blog-nvo-one-runs/architecture.png'
+    alt: 'Architecture of blog.nvo.one'
 ---
 
 This blog is a static Hugo site that costs about $2 a month to run on AWS. A `git push` builds and publishes it in about 30 seconds, with no AWS keys stored anywhere.

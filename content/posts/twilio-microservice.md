@@ -7,6 +7,10 @@ summary: 'A tiny API that any application can call to send a text message, built
 categories:
     - AWS
     - Python
+cover:
+    image: '/images/twilio-microservice/twilio-microservice.drawio.png'
+    alt: 'API Gateway, Lambda and Twilio SMS microservice'
+    dark: true
 ---
 
 ![Architecture: a client calls API Gateway on a custom domain, which invokes Lambda, which sends the SMS through Twilio](/images/twilio-microservice/twilio-microservice.drawio.png)

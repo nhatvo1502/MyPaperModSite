@@ -1,6 +1,6 @@
 baseURL: https://blog.nvo.one/
 locale: en-us
-title: "nathaniel"
+title: "Nhat Vo"
 theme: "PaperMod"
 
 outputs:
@@ -14,9 +14,18 @@ taxonomies:
   tag: tags
 
 params:
+  author: Nhat Vo
+  description: "Nhat Vo's cloud blog: real AWS, Terraform and GitHub Actions projects, what broke and what I'd change."
+  images:
+    - /images/og-default.jpg # default link preview (LinkedIn, Slack, etc.)
   assets:
-    customCSS:
-      - css/theme-vars.css
+    favicon: /favicon.svg
+    favicon16x16: /favicon-16x16.png
+    favicon32x32: /favicon-32x32.png
+    apple_touch_icon: /apple-touch-icon.png
+  cover:
+    hiddenInSingle: true # the diagram is already the first image in each post
+    responsiveImages: false
   languages:
     us:
       languageCode: en-US
@@ -34,20 +43,22 @@ params:
     limit: 10 # refer: https://www.fusejs.io/api/methods.html#search
     keys: ["title", "permalink", "summary", "content"]
 
-  defaultTheme: light
+  defaultTheme: auto
   ShowReadingTime: true
   ShowToc: true
   TocOpen: true
   ShowBreadCrumbs: true
   ShowCodeCopyButtons: true
-  profileMode:
-    enabled: true
-    title: "Hi " # optional default will be site title
-    subtitle: "welcome to my cloud \U00002601 blog"
-    imageUrl: "/images/stock/grandcanyon4.jpg"
-    imageWidth: 180 # custom size
-    imageHeight: 180 # custom size
-        
+  ShowPostNavLinks: true
+  homeInfoParams:
+    Title: "Hi, I'm Nhat Vo"
+    Content: "IT Manager building on AWS, Terraform and GitHub Actions. This blog is my lab notebook: real projects, what broke, and what I'd change."
+    avatar: /images/avatar.jpg
+    buttons:
+      - name: Projects
+        url: /projects/
+      - name: About me
+        url: /about/
 
   socialIcons:
     - name: "GitHub"
@@ -58,22 +69,28 @@ params:
 
 menu:
   main:
-    - identifier: about-me
-      name: about me
-      url: /posts/about-me
+    - identifier: projects
+      name: projects
+      url: /projects/
       weight: 1
 
     - identifier: posts
       name: posts
-      url: /posts
+      url: /posts/
       weight: 10
 
     - identifier: categories
       name: categories
-      url: /categories
+      url: /categories/
       weight: 20
+
+    - identifier: about-me
+      name: about
+      url: /about/
+      weight: 30
 
     - identifier: search
       name: search
-      url: /posts/search
-      weight: 30
+      url: /search/
+      weight: 40
+

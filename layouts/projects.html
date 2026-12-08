@@ -1,0 +1,33 @@
+{{- define "main" }}
+<header class="page-header">
+  <h1>{{ .Title }}</h1>
+  {{- with .Description }}
+  <div class="post-description">{{ . | markdownify }}</div>
+  {{- end }}
+</header>
+
+<div class="projects-grid">
+  {{- range hugo.Data.projects }}
+  {{- $p := site.GetPage .post }}
+  {{- if not $p }}{{ errorf "projects.yaml: no page at %q" .post }}{{ end }}
+  <article class="project-card">
+    {{- with $p.Params.cover.image }}
+    <a class="project-cover{{ if $p.Params.cover.dark }} cover-dark{{ end }}" href="{{ $p.RelPermalink }}" tabindex="-1" aria-hidden="true">
+      <img loading="lazy" src="{{ . | absURL }}" alt="">
+    </a>
+    {{- end }}
+    <div class="project-body">
+      <h2><a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a></h2>
+      <p>{{ $p.Summary | plainify | truncate 200 }}</p>
+      <ul class="chips" aria-label="Tech stack">
+        {{- range .stack }}<li>{{ . }}</li>{{ end }}
+      </ul>
+      <div class="project-links">
+        <a href="{{ $p.RelPermalink }}">Read the write-up →</a>
+        {{- with .repo }}<a href="{{ . }}" rel="noopener" target="_blank">Code on GitHub ↗</a>{{ end }}
+      </div>
+    </div>
+  </article>
+  {{- end }}
+</div>
+{{- end }}

@@ -7,6 +7,10 @@ summary: 'A VPC with public and private subnets and a NAT Gateway, built with Te
 categories:
     - AWS
     - Terraform
+cover:
+    image: '/images/my-first-terraform/my-first-terraform.drawio.png'
+    alt: 'A VPC with public and private subnets and a NAT Gateway'
+    dark: true
 ---
 ![Architecture: a VPC with a public subnet, an internet gateway, a NAT Gateway and a private subnet](/images/my-first-terraform/my-first-terraform.drawio.png)
 

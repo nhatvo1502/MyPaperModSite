@@ -7,6 +7,10 @@ summary: "Every morning a Lambda function pulls yesterday's Shopify orders into 
 categories:
     - AWS
     - Python
+cover:
+    image: '/images/shopify-api-daily-report/cover.png'
+    alt: 'EventBridge, Lambda, Shopify API, DynamoDB and Power BI'
+    dark: true
 ---
 
 ![Architecture: EventBridge Scheduler triggers Lambda, which calls the Shopify API and writes to DynamoDB, read by Power BI](/images/shopify-api-daily-report/cover.png)

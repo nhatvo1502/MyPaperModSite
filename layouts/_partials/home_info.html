@@ -1,0 +1,22 @@
+{{- with site.Params.homeInfoParams }}
+<article class="first-entry home-info home-hero">
+  {{- with .avatar }}
+  <img class="hero-avatar" src="{{ . | absURL }}" alt="Nhat Vo" width="128" height="128">
+  {{- end }}
+  <div class="hero-text">
+    <header class="entry-header">
+      <h1>{{ .Title | markdownify }}</h1>
+    </header>
+    <div class="entry-content md-content">
+      {{ .Content | $.RenderString (dict "display" "block") }}
+    </div>
+    <footer class="entry-footer hero-actions">
+      {{- range .buttons }}
+      <a class="hero-button" href="{{ .url | relURL }}">{{ .name }}</a>
+      {{- end }}
+      {{ partial "social_icons.html" (dict "align" "left") }}
+    </footer>
+  </div>
+</article>
+<h2 class="home-section-title">Latest posts</h2>
+{{- end -}}
