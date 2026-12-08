@@ -53,7 +53,7 @@ cover:
     dark: true   # only if the diagram is drawn on a black background
 ```
 
-To list a post on the Projects page, add it to `data/projects.yaml` with its tech
+Every post should be listed on the Projects page (the menu no longer links /posts/): add it to `data/projects.yaml` with its tech
 stack and, if public, the repo link. Title and summary come from the post.
 
 ## Drafts

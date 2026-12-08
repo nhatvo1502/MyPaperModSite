@@ -1,6 +1,6 @@
 ---
 title: 'Projects'
-description: "Things I've built on AWS, each with a write-up of how it works, what broke and what I'd change."
+description: "Everything I've built and written up: how it works, what broke and what I'd change. Search or pick a technology to filter."
 layout: projects
 comments: false
 hidemeta: true
