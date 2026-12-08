@@ -1,5 +1,11 @@
 ---
-title: "Hosting a Python Flask Note Using AWS Services, Terraform, Github Actions"
+title: "Deploying a Flask Notes App to AWS ECS with Terraform and GitHub Actions"
+summary: 'A Flask notes app taken from my laptop to ECS Fargate and RDS MySQL in five stages: Docker, the AWS console, Terraform, then a GitHub Actions pipeline with OIDC.'
+categories:
+    - AWS
+    - Terraform
+    - GitHub Actions
+    - Python
 date: 2025-03-07T07:54:28-08:00
 draft: false
 author: Nhat Vo
@@ -7,40 +13,40 @@ author: Nhat Vo
 
 ![image](/images/nnote/python-website.drawio.png)
 
-During a conversation with a close friend in Australia, I was inspired by the idea of using a lightweight framework like Flask to build a cloud application. Thanks to my friend Terry Duong for the inspiration and support for this project.
+I wanted to take a small web app all the way from my laptop to a repeatable cloud deployment. The result is **Nnote**, a Flask notes app running on ECS Fargate with an RDS MySQL database. One GitHub Actions run builds the infrastructure with Terraform, builds the Docker image, and deploys it, with no AWS keys stored in GitHub.
 
-Check out my project on [GitHub](https://github.com/nhatvo1502/python-website)
+The idea came from a conversation with my friend Terry Duong in Australia, who suggested a lightweight framework like Flask. Thanks, Terry, for the push and the support.
 
-# Stage 0: Game plan
+The code is on [GitHub](https://github.com/nhatvo1502/python-website).
 
-I split this project into **five stages**.
+## Game plan
 
-1. Stage 1: Creating the app
-2. Stage 2: Host locally
-3. Stage 3: Hosting on AWS using Console
-4. Stage 4: Hosting on AWS using Terraform
-5. Stage 5: Automate the deployment using Terraform and Github Actions
+I split the project into five stages, each building on the last:
 
-A **Reference List** at the end of this page includes all the documents I consulted throughout this project.
+1. **Create the app:** a Flask notes app, plus a password reset feature I added.
+2. **Run it locally:** MySQL, Gunicorn and Docker on my own machine.
+3. **Deploy by hand:** RDS, ECR and ECS through the AWS console, to learn each piece.
+4. **Deploy with Terraform:** the same resources, as code.
+5. **Automate it:** GitHub Actions runs Terraform, builds and pushes the image, and redeploys the service.
 
-# Stage 1: Creating Nnote
+The sources I used are listed at the end.
 
-Thanks to Tech With Tim for this detailed [tutorial](https://www.youtube.com/watch?v=dam0GPOAvVI&t=407s&ab_channel=TechWithTim)
+## Stage 1: Creating Nnote
 
-I used a **Python virtual environment** to track all dependencies via `requirements.txt`, facilitating the subsequent creation of a Docker image.
+I started from Tech With Tim's detailed [Flask tutorial](https://www.youtube.com/watch?v=dam0GPOAvVI).
+
+I used a **Python virtual environment** and tracked dependencies in `requirements.txt`, which makes the Docker image easy to build later.
 
 ```bash
 python -m venv .\venv
-./env/scripts/activate
+.\venv\Scripts\activate
 
 pip freeze > requirements.txt
 ```
 
-\
-After becoming familiar with Python Flask, I challenged myself to add some features to this app. A **password reset function** seemed useful.
+Once I was comfortable with Flask, I challenged myself to add a feature of my own: a **password reset** page.
 
-\
-First, I added a new button to the nav-bar in `base.html`
+First, I added a link to the navbar in `base.html`:
 
 ```html
 <!--website/templates/base.html-->
@@ -60,8 +66,7 @@ First, I added a new button to the nav-bar in `base.html`
 </div>
 ```
 
-\
-Then, I created a new page, `reset-password.html`
+Then, I created a new page, `reset-password.html`:
 
 ```html
 <!--website/templates/reset-password.html-->
@@ -105,8 +110,7 @@ content %}
 {% endblock %}
 ```
 
-\
-Finally, I added a new route to `auth.py` to handle the logic.
+Finally, I added a route to `auth.py` to handle the logic:
 
 ```python
 #website/auth.py
@@ -133,37 +137,25 @@ def reset_password():
 	return render_template('reset_password.html', user=current_user)
 ```
 
-# Stage 2: Hosting Locally
+## Stage 2: Hosting Locally
 
-## 2a. Workflows:
+### 2a. Database
 
-1. Create DB
-2. Run the app with Python
-3. Integrate _Gunicorn_
-4. Build app as Docker
+The tutorial uses SQLite, which is great for a small project but is a file on disk, not a managed database. I switched to MySQL [¹](#ref1) because it's free, familiar, and available on Amazon RDS.
 
-**MySQL Server**
-SQLite is lightweight and good for small project but AWS doesn't support this engine officially. I chose MySQL
-[¹](#ref1) because it's cost-effective, user friendly and supported by AWS.
-
-Install [MySQL](https://dev.mysql.com/downloads/installer/) and [MySQL Workbench](https://dev.mysql.com/downloads/workbench/)
+I installed [MySQL](https://dev.mysql.com/downloads/installer/) and [MySQL Workbench](https://dev.mysql.com/downloads/workbench/) locally, with a throwaway password for local testing only:
 
 _Username:_ `root` \
 _Password:_ `password` \
 ![image](/images/nnote/mysqlworkbench.png)
 
-**Update Connection String and Database Authentication**
-To have nnote-app interact with MySQL server, I used `sqlalchemy`
-
-\
-Install `sqlalchemy package`
+To point the app at MySQL, I changed the SQLAlchemy connection string and used `sqlalchemy_utils` to create the database on first run:
 
 ```bash
 pip install sqlalchemy_utils
 ```
 
-\
-Modified `__init__.py`
+Then I updated `__init__.py`:
 
 ```python
 #website/__init__.py
@@ -198,40 +190,32 @@ def create_db(url, app):
             print('Created Database!')
 ```
 
-\
-I will do a quick test to see if my **nnote-app** can interact with the DB
+A quick test to see if the app can reach the database:
 
 ```bash
 python .\main.py
 ```
 
-... and voila, the **nnote-app** successfully connected to the local MySQL database and created 2 tables: `user` and `note` just as how I wanted.
+It connected to the local MySQL database and created the two tables I expected, `user` and `note`.
 ![image](/images/nnote/localdb-test1.png)
 
-Now, all I need to do is pack all the dependencies into `requirements.txt` and get ready to build a Docker image. But before that, I need **Gunicorn**.
+Next, the Docker image. But first, a production web server.
 
-## 2b. Gunicorn:
+### 2b. Gunicorn and Docker
 
-While Flask is great for development, its server is not suitable for concurrent traffic in a production environment. I chose Gunicorn [²](#ref2) to handle Flask's shortcoming.
+Flask's built-in server is meant for development and doesn't handle concurrent traffic well. Gunicorn [²](#ref2) is the usual production WSGI server for Flask.
 
-\
-To install...
+Install it and update the requirements:
 
 ```bash
 pip install gunicorn
 ```
 
-\
-export dependencies...
-
 ```bash
 pip freeze > requirements.txt
 ```
 
-**Docker**
-Install [Docker](https://docs.docker.com/desktop/setup/install/windows-install/)
-
-I create `Dockerfile` under `.\` using `gunicorn` as my WSGI server
+Then I installed [Docker](https://docs.docker.com/desktop/setup/install/windows-install/) and wrote a `Dockerfile` in the project root that starts the app with Gunicorn:
 
 ```Dockerfile
 FROM python:3.11
@@ -247,26 +231,25 @@ EXPOSE 5000
 CMD ["gunicorn", "-b", "0.0.0.0:5000", "website:create_app()"]
 ```
 
-## 2c. Testing:
+### 2c. Testing
 
-build and run Docker
+Build and run the container:
 
 ```bash
 docker build -t nnote-app .
 docker run -p 5000:5000 nnote-app
 ```
 
-\
-The Docker image built successfully. Since I exposed `port 5000` from inside the Docker container to `port 5000` outside of the container, the correct URL to my nnote-app should be `localhost:5000` or `http://127.0.0.1:5000`
+The image built, and because the container's port 5000 is mapped to port 5000 on my machine, the app is at `http://localhost:5000`.
 ![image](/images/nnote/docker2.png)
 
-**Stage 2 is completed!** I'm excited for the next one -- **AWS Cloud**.
+Stage 2 done. Next, AWS.
 
-# Stage 3: Hosting on AWS using Console
+## Stage 3: Hosting on AWS using Console
 
-## 3a. Workflows:
+### 3a. Building it in the console
 
-What resources that I need on AWS: a MySQL Server, ECR->ECS->Task Definition->Service->Task(point back to my container image on ECR)
+On AWS the app needs a MySQL database on RDS, a container registry (ECR) for the image, and an ECS cluster on Fargate. In ECS, a task definition describes the container, and a service keeps one copy of it running.
 
 **Database**
 
@@ -278,11 +261,11 @@ What resources that I need on AWS: a MySQL Server, ECR->ECS->Task Definition->Se
    - Master password = `password`
    - Public access = `Yes`
 3. Click _Create database_
-4. Upon the database creation, I grab the `endpoint` from AWS RDS console and use **MySQL Workbench** test for connection and authentication.
+4. Once the database was up, I copied its `endpoint` from the RDS console and tested the connection with **MySQL Workbench**.
 
 ![image](/images/nnote/aws-rds-1.png)
 
-5. Update nnote-app with `endpoint`, `DB_USERNAME="admin"` and `DB_PASSWORD="password"`
+5. Updated the app with the RDS endpoint and credentials:
 
 ```python
 #website/__init__.py
@@ -305,15 +288,15 @@ def create():
 
 **ECR**
 
-1. To create a **Elastic Container Repo** [³](#ref3), navigate to _AWS Console_ -> _Amazon Elastic Container Registry_ -> _repository_ -> _Create repository_
+1. To create an **Elastic Container Registry** repository [³](#ref3), navigate to _AWS Console_ -> _Amazon Elastic Container Registry_ -> _repository_ -> _Create repository_
 2. Configure:
    - Repository name = `nnote-ecr/app`
    - Image tag mutability = `Mutable`
    - Encryption = `AES-256`
 3. _Create_
-4. Click our repo _nnote-ecr.app_ -> _View push commands_ -> follow the instruction from AWS to push my local Docker image to AWS ECR
+4. Open the repo -> _View push commands_, and follow AWS's instructions to push the local image
    ![image](/images/nnote/ecr-push.png)
-5. I also grabbed the repo URI on the way out for later
+5. Copy the repo URI for the task definition
 
 **ECS Cluster**
 
@@ -332,7 +315,7 @@ def create():
    - Task execution role = `ecsTaskExecutionRole`
 3. Configure - Container - 1:
    - Name = `nnote-container`
-   - Image URI = ${ERC's URI from above}:latest
+   - Image URI = `<ECR repo URI>:latest`
    - Essential container = `Yes`
    - Container port = `80`
 
@@ -347,7 +330,7 @@ def create():
    - Service name = `nnote-service`
 4. _Create_
 
-If everything works as intended, our task will turn 1/1 shortly
+If everything works, the service shows 1/1 tasks running shortly.
 
 ![image](/images/nnote/ecs-service-1-wait.png)
 
@@ -355,17 +338,15 @@ Nothing good comes easily. Something was wrong with my image and it caused my ta
 ![image](/images/nnote/ecs-service-1-error.png)
 ![image](/images/nnote/ecs-service-1-error-1.png)
 
-## 3b. Debug:
+### 3b. Debug
 
-I went back to my local computer to run `docker run` to see if my image is still working properly and receive this error
+I ran the same image locally with `docker run` and got this error:
 ![image](/images/nnote/ecs-service-1-error-2.png)
 
-\
-Error `"Access denied for user 'root'@'x.x.x.x' (using password: YES)"` means db authentication isn't configured properly. I quickly check `__init__.py` and found my error. I rebuilt the container and run it locally. The error has gone.
+`Access denied for user 'root'@'x.x.x.x'` gave it away: the image was still logging in as my local `root` user instead of the RDS `admin` user. I fixed the credentials in `__init__.py`, rebuilt the image, and it ran locally.
 ![image](/images/nnote/ecs-service-1-error-fixed.png)
 
-\
-I push it to my ECR Repo and manually redeploy the Cluster service:
+I pushed the new image to ECR and redeployed the service:
 
 1. Navigate _AWS Elastic Container Service_ console -> Cluster
 2. _nnote-us-east-1-cluster_ -> _Services_ -> _nnote-service_
@@ -374,42 +355,38 @@ I push it to my ECR Repo and manually redeploy the Cluster service:
 Fingers crossed...
 ![image](/images/nnote/ecs-service-2-wait.png)
 
-Voila! The image seems to be interacting with the Database without any issue now.
+This time the task stayed up and connected to the database.
 ![image](/images/nnote/ecs-service-2-success.png)
 
-## 3c. Testing:
+### 3c. Testing
 
-Let's test if nnote-app, first, we need the _container public IP address_
+To test the app, I needed the task's public IP address:
 
 1. Amazon _Elastic Container Service_ -> _Clusters_ -> _nnote-us-east-1-cluster_ -> _Services_ -> _nnote-service_
 2. Switch to _Tasks_ tab -> Select task -> switch to _Networking_
 3. Copy Public Ip address
-4. Paste on my browser and add `port 5000`
+4. Open `http://<public-ip>:5000` in a browser
 
-I can access my login screen!
+The login screen loaded!
 ![image](/images/nnote/stage2-complete-1.png)
 
-\
-Let's try sign-up...
+Signing up...
 ![image](/images/nnote/stage2-complete-1-sign-up.png)
 
-\
-Then add some note...
+...and adding a note:
 ![image](/images/nnote/stage2-complete-1-note.png)
 
-\
-Let's check our `nnote_database.user` on AWS RDS Database by navigate to MySQL Workbench > expand `nnote_database` > select `user` > enter this command `SELECT * FROM nnote_database.user`
+Both rows showed up in RDS when I checked from MySQL Workbench with `SELECT * FROM nnote_database.user`:
 ![image](/images/nnote/stage2-complete-1-db-user.png)
 
-\
-How about `nnote_database.note`? `SELECT * FROM nnote_database.note`
+and `SELECT * FROM nnote_database.note`:
 ![image](/images/nnote/stage2-complete-1-db-note.png)
 
-Everything seems to be working as intended. But deploying this project involves a lot of manual work and the authentication between services are not secure. Let's streamline the CI/CD and enhance the authentication method at **Stage 4**
+It worked, but it took a lot of clicking, and the credentials were hardcoded in the image. Stages 4 and 5 fix the first problem and move the credentials out of the code.
 
-# Stage 4: Hosting on AWS using Terraform
+## Stage 4: Hosting on AWS using Terraform
 
-I automate Stage 3 using Terraform but I still have to build and push Docker manually. I add my own VPC in `network.tf`.
+Next I rebuilt Stage 3 with Terraform: the VPC, RDS, ECR, the ECS cluster, task definition and service. At this point I still built and pushed the image by hand. I also replaced the default VPC with my own in `network.tf`:
 
 ```hcl
 # terraform/network.tf
@@ -476,8 +453,7 @@ resource "aws_route_table_association" "assoc2" {
 }
 ```
 
-\
-and update `variables.tf`
+with the values in `variables.tf`:
 
 ```hcl
 # terraform/variables.tf
@@ -518,46 +494,44 @@ variable "vpc_sg_name" {
 }
 ```
 
-This stage went smoothly with no issues, so I'm happy to keep it short and move on to the **Final Stage**.
+This stage went smoothly, so on to the last one.
 
-# Stage 5: Automate deployment using Github Actions
+## Stage 5: Automate deployment with GitHub Actions
 
-The goal of this stage is to transform my app into a ready-to-deploy application that can be used by anyone
+The goal: anyone can fork the repo, add a few secrets, and deploy the whole stack with one workflow run.
 
-## 5a. Github Actions Workflow:
+### 5a. The workflow
 
-1. **Copy repo** to Github Actions Runner
-2. **AWS OIDC** to authenticate runner with AWS
-3. **Create S3 bucket** to store Terraform backend tfstate file
-4. **Deploy Terraform**
-5. **Capture Terraform Output**
-6. **Login AWS ECR**
-7. **Build and Push Docker Image** to AWS ECR
-8. **Force ECS Cluster Service's redeployment**
-9. **Roll back if fail()** so that I don't have to clean up AWS Resources if something goes wrong, this is optional and I figure it would make my life so much better for testing
+1. **Check out the repo** on the runner
+2. **Sign in to AWS with OIDC**, no stored keys
+3. **Create an S3 bucket** for the Terraform state
+4. **Apply Terraform**
+5. **Capture the Terraform outputs**
+6. **Log in to ECR**
+7. **Build and push the Docker image**
+8. **Force a new ECS deployment**
+9. **Tear down on failure**, so a failed test run doesn't leave resources behind
 
 **AWS OIDC**
 
 I read [⁴](#ref4) [⁵](#ref5) to set up the AWS OIDC role. It is straightforward, so I won't document every step. In AWS IAM, you add GitHub as an OIDC identity provider and create a role that trusts your repository. No long-lived AWS keys are stored in GitHub.
 
-\
-**Injecting Secrets to Docker Image**
+**Database secrets**
 
-I configure `deploy.yml` to pick up `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` from the Github Actions Secrets.
+`deploy.yml` reads `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` from GitHub Actions secrets, so they are no longer in the code.
 
-To setup **GHA Secrets**
+To set them up:
 
-1. Navigate to your Github repo
-2. Select _Settings_ > _Secrets and variables_
-3. Configure 3 variable with the exact name as below:
-   - `DB_NAME`= _your-db-name_ (can be anything, this does not matter)
+1. Open your GitHub repo
+2. Go to _Settings_ > _Secrets and variables_ > _Actions_
+3. Add three secrets with exactly these names:
+   - `DB_NAME`= _your-db-name_ (any name works)
    - `DB_USERNAME` = _your-db-username_
    - `DB_PASSWORD` = _your-db-password_
 
-\
-**Injecting DB_HOST (RDS endpoints) to Docker Image**
+**Passing the RDS endpoint to the image**
 
-Docker Image also needs the endpoints which is resulted from the Terraform's deployment. I output `endpoint` using `output.tf`, capture and exported it into Github Actions Environment.
+The image also needs the database host, which only exists after Terraform creates RDS. I added it as a Terraform output and exported it into the job's environment:
 
 ```hcl
 # terraform/output.tf
@@ -566,7 +540,7 @@ output "db_endpoint" {
 }
 ```
 
-I also output `ecr_uri`, `cluster_arn`, `service_name`, and `region` for login ECR, push Docker image and redeploy the cluster service later on.
+I also output `ecr_uri`, `cluster_arn`, `service_name` and `region`, which the later steps use to log in to ECR, push the image and redeploy the service.
 
 ```bash
 # .github/workflows/deploy.yml
@@ -583,7 +557,6 @@ I also output `ecr_uri`, `cluster_arn`, `service_name`, and `region` for login E
         working-directory: ./terraform
 ```
 
-\
 **Login AWS ECR**
 
 ```yml
@@ -591,8 +564,7 @@ I also output `ecr_uri`, `cluster_arn`, `service_name`, and `region` for login E
 	run: aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $TF_EURI
 ```
 
-**Build and Push Docker**
-Along with **4c** and **4d**, I inject these 4 variables while building the Docker image
+**Build and push the image**, passing in the four database values:
 
 ```yml
 - name: Build Docker
@@ -610,14 +582,14 @@ Along with **4c** and **4d**, I inject these 4 variables while building the Dock
 	run: docker push $TF_EURI:latest
 ```
 
-**Redeploy Cluster Service**
+**Redeploy the service**
 
 ```yml
 - name: Force Redeployment ECS
 	run: aws ecs update-service --cluster $TF_CARN --service $TF_SN --force-new-deployment --region $TF_REGION
 ```
 
-**Roll back if fail()**
+**Tear down on failure**
 
 ```yml
 - name: Auto clean up if Apply failed
@@ -629,12 +601,11 @@ Along with **4c** and **4d**, I inject these 4 variables while building the Dock
 	working-directory: ./terraform
 ```
 
-## 5b. Debugging:
+### 5b. What broke
 
-I ran into a couple of issues
+Two issues took most of my time.
 
-**Issue 1:** RDS Endpoint from Terraform output contains `:3306`
-Solution: cut the `:3306` from the string
+**Issue 1: the endpoint included the port.** The RDS `endpoint` output is `host:3306`, and the app adds its own port, so the connection string was invalid. The fix was to cut everything after the colon:
 
 ```yml
 # .github/workflows/deploy.yml
@@ -642,10 +613,9 @@ HOST=$(echo "$(terraform output -raw db_endpoint)" | cut -d ':' -f1)
 echo "TF_ENDPOINT=$HOST" >> $GITHUB_ENV
 ```
 
-**Issue 2:** Container cannot authenticate with Database unless I use MySQL Workbench to drop the schemas and redeploy Cluster Service
-Solution: remove `db_name = var.db_name` when create aws_rds_instance
+**Issue 2: the app only worked after I dropped the database by hand.** The cause was in my own `create_db()`: it creates the tables only when the database doesn't exist yet. Because Terraform passed `db_name`, RDS created an empty `nnote_database` up front, so the app saw that it existed and never created the tables. Removing `db_name` from the RDS resource lets the app create the database and its tables on first start.
 
-Before...
+Before:
 
 ```hcl
 resource "aws_db_instance" "nnotedb" {
@@ -663,7 +633,7 @@ resource "aws_db_instance" "nnotedb" {
 }
 ```
 
-After...
+After:
 
 ```hcl
 resource "aws_db_instance" "nnotedb" {
@@ -680,28 +650,35 @@ resource "aws_db_instance" "nnotedb" {
 }
 ```
 
+## What I'd change today
+
+This was a learning project, and a few shortcuts would not survive a security review:
+
+- **Secrets in the image.** Docker `--build-arg` values are saved in the image history, so anyone who can pull the image can read the database password. The better way is to keep the password in AWS Secrets Manager or SSM Parameter Store and let ECS inject it at runtime through the task definition's `secrets` block.
+- **A public database.** RDS has `publicly_accessible = true` so I could check it from MySQL Workbench. It should live in private subnets, reachable only from the ECS tasks' security group.
+- **No HTTPS.** The app is reached on a task's public IP over plain HTTP on port 5000. An Application Load Balancer with an ACM certificate and a custom domain would fix that and give the service a stable address.
+- **Hardcoded Flask secret key.** `SECRET_KEY = 'mysecretkey'` signs session cookies, so it should come from Secrets Manager too.
+- **A tidier port setup.** The task definition maps port 80 while Gunicorn listens on 5000. It worked, but the two should match.
+
+The biggest lesson was how much the console hides. Doing Stage 3 by hand first made the Terraform in Stage 4 much easier to write, because I knew what every resource was for.
+
 ## References
-### **[1] MYSQL vs SQLite** {#ref1} 
+### **[1] MySQL vs SQLite** {#ref1} 
 [https://www.greengeeks.com/blog/sqlite-vs-mysql/#:~:text=Ultimately%2C%20SQLite%20is%20a%20lightweight,go%2Dto%20for%20RDBMS%20solutions](https://www.greengeeks.com/blog/sqlite-vs-mysql/#:~:text=Ultimately%2C%20SQLite%20is%20a%20lightweight,go%2Dto%20for%20RDBMS%20solutions)
 
-[go back](#2a-workflows)
 
 ### **[2] Gunicorn** {#ref2} 
 [https://flask.palletsprojects.com/en/stable/deploying/gunicorn/](https://flask.palletsprojects.com/en/stable/deploying/gunicorn/)
 
-[go back](#2b-gunicorn)
 
 ### **[3] AWS ECS** {#ref3} 
 [https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-container-image.html](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-container-image.html)
 
-[go back](#3a-workflows)
 
 ### **[4] AWS OIDC** {#ref4} 
 [https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
 
-[go back](#5a-github-actions-workflow)
 
 ### **[5] GitHub Actions and AWS OIDC** {#ref5} 
-[https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services)
+[https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services)
 
-[go back](#5a-github-actions-workflow)
