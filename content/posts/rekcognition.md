@@ -1,10 +1,9 @@
 ---
-
-title: 'Rekognition'
+title: 'Tagging Images Automatically with AWS Lambda and Rekognition'
 date: 2025-02-27T13:35:59-08:00
 draft: false
 author: Nhat Vo
----------------
+---
 ![image](/images/rekognition/Rekognition.drawio.png#center)
 
 ## Intro:
@@ -64,6 +63,8 @@ resource "aws_lambda_permission" "allow_s3" {
 ### 3. Permissions and Roles
 
 I created a custom inline IAM role for the Lambda function and granted it the necessary permissions to execute tasks involving both S3 buckets and the CloudWatch LogGroup.
+
+To keep the demo simple, I attached the AWS managed `AmazonS3FullAccess` and `AmazonRekognitionFullAccess` policies. In production, I would scope the role to the two buckets and to `rekognition:DetectLabels` only.
 
 ```terraform
 resource "aws_iam_role" "lambda_role" {
@@ -149,7 +150,7 @@ The test is straightforward. I upload a picture of a random animal into the inpu
 1. Makes a copy of the original picture, resizes it, and stores it in the output bucket.
 2. Uses AWS Rekognition to analyze the image content and outputs the metadata as a JSON file into the output bucket.
 
-But first thing first, I will check if my terraform file has been deployed correctly by running this command:
+But first things first, I will check if my terraform file has been deployed correctly by running this command:
 
 ```sh
 terraform state list

@@ -5,6 +5,8 @@ draft: false
 author: Nhat Vo
 ---
 
+*Update, December 2026: the blog now lives at [blog.nvo.one](https://blog.nvo.one), and the setup has changed a lot since this post. The S3 bucket is private behind CloudFront (Origin Access Control), and GitHub Actions deploys with OIDC instead of access keys. A rewritten post on the current setup is coming.*
+
 # Intro
 Hey there! When I decided to launch my website, I wanted a reliable and scalable solution. After buying my domain from GoDaddy, I turned to Amazon Web Services (AWS) for hosting. It’s been an exciting journey figuring out the best setup.
 
@@ -15,7 +17,7 @@ I use Amazon S3 to store my website files, Route 53 for domain name system (DNS)
 # Step 1: Purchase my first domain
 Initially, I planned to buy my domain directly from AWS, but Route 53 doesn’t support the .one top-level domain. So, I ended up purchasing it from GoDaddy instead. This choice means I need to update the Nameserver (NS) records in the GoDaddy console—an extra step compared to buying directly from AWS, where this would be unnecessary.
 
-If you're curious about which top-level domains AWS supports, you can check out the full list here[https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/registrar-tld-list.html].
+If you're curious about which top-level domains AWS supports, you can check out the full list [here](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/registrar-tld-list.html).
 
 Having a domain on GoDaddy and hosting on AWS means I have to manage the Nameservers accordingly.
 
@@ -64,10 +66,10 @@ However, CloudFront can only use certificates created in the US East (N. Virgini
 7. In the Add tags sections, I create a tag name **"Website"** with value is my website **"www.nvo.one"** to keep track of my resource in AWS
 8. Choose **Request** to be taken to the **Certificates** page.
 9. Once the new certificate appears in **Pending** status, choose the certificate ID, and on the certificate details page, choose **Create record in Route53** to add the CNAME records to my domains, I used the same Route53 Hosted Zone above to create records in.
-10. It took less than 30' to verify my domain, and the status will change to **Issued** when it's ready to be used.
+10. It took less than 30 minutes to verify my domain, and the status will change to **Issued** when it's ready to be used.
 
 # Step 4: Create and Set Up S3 bucket
-I will need 2 buckets: one is for my subdomain **www.nvo.one** which will contains my static webside, and another one for my root **nvo.one** which will point to my subdomain bucket.
+I will need 2 buckets: one is for my subdomain **www.nvo.one** which will contain my static website, and another one for my root **nvo.one** which will point to my subdomain bucket.
 
 ## Create and Set Up my sub-domain bucket
 I need to create a bucket to store my static website content
@@ -101,16 +103,14 @@ I need to create a bucket to store my static website content
 ## Create and Set Up your root domain
 
 
-Sure, here’s a rephrased version of that section:
-
 To enable users to access my website without typing *www.*, I need to create an additional S3 bucket. This bucket will handle requests and redirect users to my main S3 bucket where the website content is hosted.
 
 1. Create bucket
 2. Name it **nvo.one** (without ***www.***)
 3. Choose Properties
 4. Under **Static website hosting**, choose **Edit**.
-5. Choose **Redirect requests fr an object**.
-6. In the **Host name** box, I entered my subdomain **nvo.one**.
+5. Choose **Redirect requests for an object**.
+6. In the **Host name** box, I entered my subdomain **www.nvo.one**.
 7. For **Protocol**, choose **HTTPS**.
 8. Choose **Save changes**
 
@@ -121,7 +121,7 @@ I will need to also 2 CloudFront distribution: one for subdomain and one for roo
 ## Subdomain distribution
 1. Sign in to **AWS Management Console** and navigate to CloudFront.
 2. Choose **Create Distribution**.
-3. Under **Origin**, for **Origin domain**, I choose my Amazon S3 bucket that I created for my subdomain (ww.nvo.one).\
+3. Under **Origin**, for **Origin domain**, I choose my Amazon S3 bucket that I created for my subdomain (www.nvo.one).\
 4. For the settings under **Default Cache Behavior Settings**, under **Viewer**, set **Viewer protocol policy** to **Redirect HTTP to HTTPS** and accept the default values for the rest.
 5. For the fields under Settings, do the following:\
 - Choose **Add item** for **Alternate domain (CNAME) - optional** and enter my subdomain name
@@ -140,7 +140,7 @@ I also want my root domain is distributed CDN to the world to server all the req
 - Under **Viewer**, set **Viewer protocol policy** to **Redirect HTTP to HTTPS**
 - Set **Cache settings** to **CachingDisabled**.
 5. For the fields under Settings, do the following:\
-- Choose **Add item** for **Alternate domain (CNAME) - optional** and enter my subdomain name
+- Choose **Add item** for **Alternate domain (CNAME) - optional** and enter my root domain name (nvo.one)
 - For **Custom SSL Certificate**, choose the certificate created above
 6. Choose **Create Distribution**
 7. Give it sometimes, the **Status** will change from **In Progress** to **Deployed** that is when the distribution is ready to be used.
@@ -159,18 +159,18 @@ As of now, I should have **a working domain name that is ready to be accessed by
 7. In **Record name**, I typed **www** in front of the default value
 8. In **Record type**, choose **A - Routes traffic to an IPv4 address and some AWS resources**
 9. in **Value/Route traffic to**, choose **Alias to CloudFront distribution**.
-10. Choose my nvo.one CF distribution.
+10. Choose my www.nvo.one CF distribution.
 11. For **Evaluate target health**, I choose **No**.
 12. Choose **Define simple record**.
 
 ## For root
 1. Sign in to **AWS Management Console** and navigate to Route53
 2. On the left panel, choose **Hosted zones**
-3. Under Hosted zones, choose my hosted zone **www.nvo.one**
+3. Under Hosted zones, choose my hosted zone **nvo.one**
 4. Choose **Create record**.
 5. Choose **Switch to wizard**.
 6. Choose **Simple routing** and choose **Next**.
-7. In **Record name**, I typed **www** in front of the default value
+7. In **Record name**, I left it blank so the record applies to the root domain
 8. In **Record type**, choose **A - Routes traffic to an IPv4 address and some AWS resources**
 9. in **Value/Route traffic to**, choose **Alias to CloudFront distribution**.
 10. Choose my nvo.one CF distribution.

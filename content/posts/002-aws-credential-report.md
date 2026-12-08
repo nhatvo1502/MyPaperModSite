@@ -7,6 +7,8 @@ categories:
     - GitHub Action
 ---
 
+*Update, December 2026: this post is from January 2024 and has a known bug. Each `run:` step in GitHub Actions starts a new shell, so the variables set in one step are empty in the next, and the workflow uploads an empty CSV. The commands need to run in a single step. It also uses long-lived access keys; today I would use GitHub's OIDC provider with an IAM role instead. A corrected version is coming.*
+
 ## I. Introduction
 This project is inspired by one of my dear friend. Instead of using the AWS Console to generate a credential report, we would set up a runner on GitHub Actions to automate this task. It's a very cool experiment, and I hope that by the end, I can apply and scale this concept into a part of a bigger project down the road.
 
@@ -30,13 +32,13 @@ Steps:
 2. Create CLI user
 3. Attach the custom IAM Policy to CLI user
 4. Create a CLI Access Key
-5. Confiure AWS Credential on local terminal
+5. Configure AWS Credential on local terminal
 
 *What permission do you need?*\
 *- Generate Credential Report **iam:GenerateCredentialReport***\
 *- Download Credential Report **iam:GetCredentialReport***\
 *- Write to S3 **S3:PutObject***\
-*- List S3 bucket **S3:GetPbject***
+*- Read from S3 **s3:GetObject***
 
 ***1. Create custom IAM policy on AWS Console:***\
  AWS Console > IAM > Under Access management > Policies
@@ -74,7 +76,7 @@ Select CLI User in AWS Console > Security credentials Under Access keys > Create
 Note down the Access key and Secret access key, you will need these later
 ![image](/images/aws-credential-report/accesskey.png)
 
-***5. Confiure AWS Credential on local terminal***\
+***5. Configure AWS Credential on local terminal***\
 Go to local terminal or Ctrl + Shift +` in vscode to open terminal (my default terminal is PowerShell) > enter this command
 ```
 aws configure
