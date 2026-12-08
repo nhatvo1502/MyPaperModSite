@@ -10,8 +10,8 @@ categories:
     - Security
     - Self-hosting
 cover:
-    image: '/images/self-hosting-vaultwarden/architecture.png'
-    alt: 'Vaultwarden behind Caddy on one Lightsail instance'
+    image: '/images/self-hosting-vaultwarden/cover.jpg'
+    alt: 'The Vaultwarden logo on a cloud server, connected to a laptop, phone, browser and family'
 ---
 
 My family needed a shared password manager, and I wanted one where I control where the data lives. I now run [Vaultwarden](https://github.com/dani-garcia/vaultwarden) at `vault.nvo.one` on a single AWS Lightsail instance. It costs $5 a month, works with the regular Bitwarden apps and browser extensions, and only answers to a short list of IP addresses.
