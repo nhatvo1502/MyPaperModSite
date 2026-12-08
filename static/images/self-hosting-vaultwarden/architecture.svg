@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 460" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#444;stroke-width:1.5}
+      .aws{fill:#fff7ec;stroke:#d9822b}
+      .inst{fill:#fbfbfb;stroke:#888;stroke-dasharray:6 4}
+      .t{font-weight:bold;text-anchor:middle}
+      .s{font-size:12px;fill:#555;text-anchor:middle}
+      .l{font-size:12px;fill:#333}
+      .line{stroke:#444;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .dash{stroke-dasharray:5 4}
+      .h{font-size:13px;font-weight:bold;fill:#666;letter-spacing:1px}
+    </style>
+  </defs>
+  <rect width="1000" height="460" fill="#fff"/>
+
+  <rect x="20" y="60" width="180" height="80" rx="8" class="box"/>
+  <text x="110" y="92" class="t">Family devices</text>
+  <text x="110" y="112" class="s">browser extension, apps</text>
+  <text x="110" y="128" class="s">from allowlisted IPs</text>
+
+  <rect x="20" y="250" width="180" height="70" rx="8" class="box"/>
+  <text x="110" y="282" class="t">Let's Encrypt</text>
+  <text x="110" y="302" class="s">certificate checks</text>
+
+  <rect x="250" y="20" width="200" height="60" rx="8" class="box aws"/>
+  <text x="350" y="46" class="t">Route 53</text>
+  <text x="350" y="66" class="s">vault.nvo.one → static IP</text>
+
+  <rect x="250" y="130" width="200" height="150" rx="8" class="box aws"/>
+  <text x="350" y="160" class="t">Lightsail firewall</text>
+  <text x="350" y="186" class="s">443: allowlist only</text>
+  <text x="350" y="206" class="s">22: allowlist + browser SSH</text>
+  <text x="350" y="226" class="s">80: open, redirect only</text>
+  <text x="350" y="256" class="s">static IP</text>
+
+  <rect x="500" y="40" width="300" height="330" rx="8" class="inst"/>
+  <text x="650" y="66" class="t">Lightsail instance</text>
+  <text x="650" y="84" class="s">Ubuntu, 512 MB + 1 GB swap, $5/month</text>
+
+  <rect x="530" y="105" width="240" height="60" rx="8" class="box"/>
+  <text x="650" y="131" class="t">Caddy</text>
+  <text x="650" y="150" class="s">automatic HTTPS, reverse proxy</text>
+
+  <rect x="530" y="200" width="240" height="60" rx="8" class="box"/>
+  <text x="650" y="226" class="t">Vaultwarden</text>
+  <text x="650" y="245" class="s">API + web vault (Docker)</text>
+
+  <rect x="530" y="295" width="240" height="55" rx="8" class="box"/>
+  <text x="650" y="320" class="t">SQLite</text>
+  <text x="650" y="338" class="s">encrypted vault data on disk</text>
+
+  <rect x="840" y="160" width="140" height="80" rx="8" class="box aws"/>
+  <text x="910" y="190" class="t">Snapshots</text>
+  <text x="910" y="210" class="s">daily, 7 kept</text>
+
+  <path d="M200 100 C 225 100, 225 170, 246 170" class="line"/>
+  <text x="206" y="160" class="l">443</text>
+  <path d="M200 285 C 225 285, 225 240, 246 240" class="line"/>
+  <text x="212" y="275" class="l">80</text>
+  <path d="M350 80 V126" class="line dash"/>
+  <path d="M450 160 C 480 160, 490 135, 526 135" class="line"/>
+  <path d="M650 165 V196" class="line"/>
+  <path d="M650 260 V291" class="line"/>
+  <path d="M800 200 H836" class="line dash"/>
+
+  <text x="20" y="420" class="l">Managed with Terraform: instance, static IP, firewall rules and DNS record.</text>
+</svg>
