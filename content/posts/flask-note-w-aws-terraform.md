@@ -66,10 +66,10 @@ First, I added a link to the navbar in `base.html`:
 </div>
 ```
 
-Then, I created a new page, `reset-password.html`:
+Then, I created a new page, `reset_password.html`:
 
 ```html
-<!--website/templates/reset-password.html-->
+<!--website/templates/reset_password.html-->
 {% extends "base.html" %} {% block title %}Reset Password{% endblock %} {% block
 content %}
 <form method="POST">

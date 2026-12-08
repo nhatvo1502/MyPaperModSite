@@ -1,29 +1,56 @@
 ---
-title: 'Fetching Shopify API using AWS Lambda and DynamoDB'
+title: 'A Daily Shopify Orders Report with AWS Lambda, DynamoDB and Power BI'
 date: 2024-11-04T14:45:48-08:00
 draft: false
+author: Nhat Vo
+summary: "Every morning a Lambda function pulls yesterday's Shopify orders into DynamoDB, and Power BI reads them through an ODBC driver."
+categories:
+    - AWS
+    - Python
 ---
 
-![image](/images/shopify-api-daily-report/cover.png)
-This project automates loading Shopify order data into a data warehouse and setting up the connection for analysis. I wanted a simple way to fetch data and get daily insights without the manual effort. So, I set up Amazon EventBridge Scheduler to trigger data retrieval, used AWS Lambda for serverless processing, and chose DynamoDB for storage. To connect DynamoDB to Microsoft Power BI, I used the CData ODBC driver for DynamoDB.
+![Architecture: EventBridge Scheduler triggers Lambda, which calls the Shopify API and writes to DynamoDB, read by Power BI](/images/shopify-api-daily-report/cover.png)
 
-I'm sure there are more sophisticated solutions out there and this is my humble approach, but I hope you find this useful! Let’s turn Shopify orders into awesome business insights together!
-![image](/images/shopify-api-daily-report/bi4.png)
+The business wanted order reports in Power BI without someone exporting CSV files from Shopify every day. I built a small pipeline: every morning a Lambda function pulls the previous day's orders from the Shopify Admin API and stores them in DynamoDB, and Power BI reads the table through an ODBC driver.
 
-### Setup
+![A Power BI report built on the order data](/images/shopify-api-daily-report/bi4.png)
 
-1. AWS Lambda: I created a Lambda function to fetch data from Shopify and store it in DynamoDB.
-2. Amazon EventBridge Scheduler: I use EventBridge Scheduler to trigger the Lambda function daily.
-3. AWS DynamoDB: While a relational database might be better for a data warehouse, I opted for DynamoDB for its simplicity and cost-effectiveness.
-4. CData Amazon DynamoDB ODBC Driver: I configured the CData DynamoDB ODBC driver, which offers a free trial. This driver is essential for pulling data into Power BI since it doesn’t support DynamoDB out-of-the-box.
-5. Power BI: Finally, I set up the ODBC driver as a data source in Power BI to pull in my data and start visualizing!
-6. CloudWatch: I also set up CloudWatch for logging to keep track of everything.
+The code is on [GitHub](https://github.com/nhatvo1502/shopify-api-report).
 
-### Improvements
-1. Explore a Relational Database: Consider using Amazon RDS instead of DynamoDB for enhanced data management and querying capabilities, leading to more efficient analysis.
-2. Improve Error Handling: Implement more robust error handling in the AWS Lambda function to ensure better resilience during data retrieval.
-3. Flexible Scheduling: Adjust the data retrieval schedule based on business needs, rather than sticking to a fixed daily trigger, to optimize resource usage.
-4. Data Validation and Transformation: Incorporate processes for data validation and transformation before loading data into DynamoDB to improve overall data quality.
-5. Enhance Power BI Dashboards: Add more interactive elements and deeper analytics in Power BI to provide valuable insights for decision-making.
+## How it works
 
-Check out this project on my [GitHub](https://github.com/nhatvo1502/shopify-api-report).
+1. **Amazon EventBridge Scheduler** invokes the function once a day.
+2. **AWS Lambda** (Python) calls the Shopify Admin API for the previous day's orders.
+3. **DynamoDB** stores each order as one item, keyed by the order `id`.
+4. **CData's DynamoDB ODBC driver** gives Power BI a way in, because Power BI has no DynamoDB connector.
+5. **Power BI Desktop** loads the table and builds the reports.
+
+The Shopify access token and store name are Lambda environment variables, and `requests` comes from a Lambda layer, since it isn't in the Lambda runtime.
+
+## The interesting parts
+
+**Pagination.** Shopify returns at most a page of orders per call and puts the next page's URL in a `Link` response header. The function follows that header until there is no `next` page, and collects every order (simplified):
+
+```python
+response = requests.get(url, headers=headers)
+orders = json.loads(response.text, parse_float=Decimal)["orders"]
+
+link = response.headers.get("link")
+if link:
+    next_url = url_extractor(link)   # pull the rel="next" URL out of the header
+    if next_url:
+        more, _, _ = invoke(url=next_url, headers=headers)
+        orders.extend(more)
+```
+
+**Floats.** DynamoDB rejects Python `float` values, and order JSON is full of prices. Parsing the response with `parse_float=Decimal` turns every number into a `Decimal`, so whole orders can be written as they are.
+
+**Timeouts.** On a busy day, paging through orders and writing them one by one took longer than Lambda's default 3 seconds. I raised the timeout to 5 minutes.
+
+## What I'd change
+
+- **A relational database.** DynamoDB was quick to set up, but reporting wants joins and aggregates. Amazon RDS, or S3 with Athena, would fit analysis better and would remove the need for a paid ODBC driver.
+- **Least-privilege access.** The function's role and the ODBC driver's IAM user both had `AmazonDynamoDBFullAccess`. The driver only needs read access to one table, and the function only needs `PutItem` on it.
+- **Secrets out of environment variables.** The Shopify token belongs in Secrets Manager or SSM Parameter Store.
+- **Time zones.** The query window uses a hardcoded `-07:00` offset, so it drifts by an hour when daylight saving time ends. Using `zoneinfo` with `America/Los_Angeles` fixes that.
+- **Batch writes and error handling.** `batch_writer()` would cut write time, and the function should fail loudly, with a CloudWatch alarm, when Shopify returns an error instead of orders.
