@@ -47,7 +47,7 @@ params:
   ShowReadingTime: true
   ShowToc: true
   TocOpen: true
-  ShowBreadCrumbs: true
+  ShowBreadCrumbs: false # posts are browsed from /projects/, not the /posts/ list
   ShowCodeCopyButtons: true
   ShowPostNavLinks: true
   homeInfoParams:
@@ -74,23 +74,7 @@ menu:
       url: /projects/
       weight: 1
 
-    - identifier: posts
-      name: posts
-      url: /posts/
-      weight: 10
-
-    - identifier: categories
-      name: categories
-      url: /categories/
-      weight: 20
-
     - identifier: about-me
       name: about
       url: /about/
-      weight: 30
-
-    - identifier: search
-      name: search
-      url: /search/
-      weight: 40
-
+      weight: 10

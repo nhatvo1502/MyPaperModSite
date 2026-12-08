@@ -6,11 +6,38 @@
   {{- end }}
 </header>
 
-<div class="projects-grid">
+{{- /* Count how many projects use each tool, to order the filter tags. */}}
+{{- $counts := dict }}
+{{- range hugo.Data.projects }}
+  {{- range .stack }}
+    {{- $counts = merge $counts (dict . (add 1 (index $counts . | default 0))) }}
+  {{- end }}
+{{- end }}
+{{- $tags := slice }}
+{{- range $name, $n := $counts }}{{ $tags = $tags | append (dict "name" $name "n" $n) }}{{ end }}
+
+<div class="project-filter">
+  <div class="project-search">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="project-q" type="search" placeholder="Search projects: try Terraform, OIDC, Lambda…" aria-label="Search projects" autocomplete="off" spellcheck="false">
+    <kbd title="Press / to search">/</kbd>
+  </div>
+  <div class="tag-filter" role="group" aria-label="Filter by technology">
+    <button type="button" class="tag active" data-tag="">All</button>
+    {{- /* Only tools used by 2+ projects get a filter button; every tag on a card is clickable. */}}
+    {{- range where (sort $tags "n" "desc") "n" "ge" 2 }}
+    <button type="button" class="tag" data-tag="{{ .name }}">{{ .name }}</button>
+    {{- end }}
+  </div>
+  <p class="project-count" id="project-count" aria-live="polite"></p>
+</div>
+
+<div class="projects-grid" id="projects-grid">
   {{- range hugo.Data.projects }}
   {{- $p := site.GetPage .post }}
   {{- if not $p }}{{ errorf "projects.yaml: no page at %q" .post }}{{ end }}
-  <article class="project-card">
+  {{- $text := delimit (slice $p.Title $p.Summary (delimit .stack " ") (delimit ($p.Params.categories | default slice) " ") $p.Plain) " " | plainify | lower }}
+  <article class="project-card" data-stack="|{{ delimit .stack "|" }}|" data-search="{{ $text }}">
     {{- with $p.Params.cover.image }}
     <a class="project-cover{{ if $p.Params.cover.dark }} cover-dark{{ end }}" href="{{ $p.RelPermalink }}" tabindex="-1" aria-hidden="true">
       <img loading="lazy" src="{{ . | absURL }}" alt="">
@@ -18,9 +45,10 @@
     {{- end }}
     <div class="project-body">
       <h2><a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a></h2>
+      <p class="project-meta">{{ $p.Date | time.Format ":date_long" }} · {{ $p.ReadingTime }} min read</p>
       <p>{{ $p.Summary | plainify | truncate 200 }}</p>
       <ul class="chips" aria-label="Tech stack">
-        {{- range .stack }}<li>{{ . }}</li>{{ end }}
+        {{- range .stack }}<li><button type="button" data-tag="{{ . }}">{{ . }}</button></li>{{ end }}
       </ul>
       <div class="project-links">
         <a href="{{ $p.RelPermalink }}">Read the write-up →</a>
@@ -30,4 +58,8 @@
   </article>
   {{- end }}
 </div>
+<p class="project-empty" id="project-empty" hidden>No projects match. <button type="button" id="project-reset">Clear the search</button></p>
+
+{{- $js := resources.Get "js/projects.js" | resources.Minify | resources.Fingerprint }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 {{- end }}

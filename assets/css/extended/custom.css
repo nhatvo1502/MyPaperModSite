@@ -223,3 +223,80 @@ code, pre, kbd, samp {
 
 /* Projects page is wider than an article. */
 .main:has(.projects-grid) { max-width: calc(1040px + var(--gap) * 2); }
+
+/* ---------- Projects page: search and tag filter ---------- */
+.project-filter { margin-bottom: 22px; }
+.project-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    height: 48px;
+    background: var(--entry);
+    border: 1px solid var(--tertiary);
+    border-radius: 12px;
+    color: var(--secondary);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.project-search:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.project-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    font-size: 16px;
+}
+.project-search input::-webkit-search-cancel-button { cursor: pointer; }
+.project-search kbd {
+    font-size: 12px;
+    padding: 1px 7px;
+    border: 1px solid var(--tertiary);
+    border-radius: 5px;
+    color: var(--secondary);
+}
+@media (max-width: 600px) { .project-search kbd { display: none; } }
+
+.tag-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.tag-filter .tag {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--tertiary);
+    background: transparent;
+    color: var(--secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.tag-filter .tag:hover { border-color: var(--accent); color: var(--accent); }
+.tag-filter .tag.active { background: var(--accent); border-color: var(--accent); color: var(--theme); }
+.project-count { margin-top: 12px; font-size: 13px; color: var(--secondary); }
+
+.project-card[hidden] { display: none; }
+.project-meta { font-size: 13px !important; margin-bottom: 8px !important; }
+.chips button {
+    font: inherit;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+.chips li:hover { background: var(--accent); color: var(--theme); }
+.project-empty { text-align: center; color: var(--secondary); padding: 40px 0; }
+.project-empty button {
+    font: inherit;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
