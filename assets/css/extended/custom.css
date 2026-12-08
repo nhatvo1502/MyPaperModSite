@@ -300,14 +300,3 @@ code, pre, kbd, samp {
     cursor: pointer;
     text-decoration: underline;
 }
-
-.home-all { text-align: center; margin: 6px 0 10px; }
-.home-all a {
-    display: inline-block;
-    padding: 9px 20px;
-    border-radius: 999px;
-    font-weight: 600;
-    color: var(--accent);
-    box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-.home-all a:hover { background: var(--accent); color: var(--theme); }
