@@ -70,11 +70,11 @@ params:
 menu:
   main:
     - identifier: projects
-      name: projects
+      name: Projects
       url: /projects/
       weight: 1
 
     - identifier: about-me
-      name: about
+      name: About me
       url: /about/
       weight: 10
