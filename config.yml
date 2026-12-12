@@ -78,3 +78,8 @@ menu:
       name: About me
       url: /about/
       weight: 10
+
+    - identifier: test
+      name: Test
+      url: /test/
+      weight: 20
