@@ -19,8 +19,8 @@ This blog is my lab notebook. Each post is a real project: what I built, what br
 
 ## Certifications
 
-- [AWS Certified Solutions Architect – Associate](https://www.credly.com/badges/69e1abf5-2e61-4c7f-9764-2eaf5003f655/public_url) (2024)
-- [HashiCorp Certified: Terraform Associate (003)](https://www.credly.com/badges/3abaa090-d4ad-43f0-ad46-8ecde8142b24/public_url) (2025)
+- [AWS Certified Solutions Architect – Associate](https://www.credly.com/badges/3abaa090-d4ad-43f0-ad46-8ecde8142b24/public_url) (2024)
+- [HashiCorp Certified: Terraform Associate (003)](https://www.credly.com/badges/69e1abf5-2e61-4c7f-9764-2eaf5003f655/public_url) (2025)
 - [Google AI Professional](https://coursera.org/share/2af144f8b329c9f78f13276b0706305d) (2026)
 
 ## Education
